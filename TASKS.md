@@ -72,8 +72,8 @@ the last entry in `KNOWN_ROM_FAILURES`.
   track through it. The visible cause was not the cause; the invisible scale bug
   was.
 
-- **THE SSB SQUATS ARE STILL WRONG AFTER PLATE UNITS, AND IT IS PROBABLY THE
-  CAMBER, NOT THE RESOLUTION.** With H48 in place and the shipped detector:
+- **THE SSB SQUATS ARE STILL WRONG AFTER PLATE UNITS, AND THE CAUSE IS NOT
+  KNOWN.** With H48 in place and the shipped detector:
 
     | clip | fore-aft | travel | vs its own 360p reference |
     |---|---|---|---|
@@ -81,28 +81,31 @@ the last entry in `KNOWN_ROM_FAILURES`.
     | `squat_ssb_120x4_2` | 69.3 | 74.1 | travel right, fore-aft over-reads |
     | `squat_ssb_110x4_1` | 73.4 | 44.9 | both wrong (ref 48.6 / 79.7) |
 
-  A 720p bench is fixed by plate units and the 720p SSB squats are not, so
-  resolution is no longer the discriminator — the BAR is. **An SSB's sleeve is
-  cambered, so it presents the plate OBLIQUELY and the sticker ring projects as
-  an ellipse**, which was visible in the frames at the very start of this and
-  was dropped when the resolution story took over. A circle-fit centre slides
-  along an ellipse's major axis as the plate rotates, which is exactly a large
-  false FORE-AFT excursion on a vertical lift.
+  A 720p BENCH is fixed by plate units and the 720p SSB SQUATS are not, so
+  resolution is not the whole discriminator.
 
-  That also explains why a detector kernel of 13 px "fixed" one SSB clip and
-  broke another: it was noise, not signal, and no per-resolution constant was
-  ever going to hold.
+  **A CAMBER / ELLIPSE EXPLANATION WAS PROPOSED HERE AND IS WITHDRAWN — the
+  owner corrected it on 2026-08-25.** The SSB's bar is straight with a cambered
+  DROP; **its sleeves are straight and parallel to a normal bar's, just lower**,
+  so the plate presents exactly as it does on any other lift and there is no
+  obliquity. The markers are also roughly evenly spaced around the circumference
+  on every plate, so `geom.symmetry8`'s prior holds. Both halves of the claim
+  were wrong, and both came from inferring the rig off video frames instead of
+  asking — the same mistake this file already records under *ask the owner about
+  physical setup*.
 
-  **`src/vtrack/` HAS NO CONIC OR ELLIPSE HANDLING AT ALL** — checked, after this
-  entry first claimed it did. Its stated design premise is the opposite: *"this
-  one uses the owner's prior that the eight stickers lie on a CIRCLE AT EVEN
-  SPACING, and uses it in the search rather than only in the fit"*
-  (`path.py`). A cambered sleeve violates both halves of that prior at once —
-  obliquity puts the stickers on an ellipse, and projection destroys the even
-  angular spacing that `geom.symmetry8` searches on. So the SSB is not failing
-  to take a fallback; it is breaking the assumption the whole tracker is built
-  on. Supporting an SSB means giving `vtrack` a genuine tilted-plate path, which
-  is a real piece of work and not a constant.
+  **What is actually established**: same clip, same assumed plate diameter, only
+  the resolution differs, and the answer differs — so it is not a scale-constant
+  error either (a wrong `PLATE_DIAMETER_M` would move the 720p and 360p tracks
+  by the SAME factor and cancel in this comparison). Four hypotheses have now
+  been tested and refuted: `LATTICE_AGREE_PX`, the detector kernel size, a
+  per-resolution constant, and the camber.
+
+  **Next measurement, and stop hypothesising until it is done**: track one SSB
+  clip at both resolutions and compare FRAME BY FRAME to find where the two
+  diverge. That localises the failure in time and says what is happening at that
+  instant, instead of guessing at a mechanism and testing it at five minutes a
+  run.
 
 - **`src/README.md`'s rim-layout table (~line 388) DOCUMENTS A DELETED
   TRACKER**, and it actively misleads. Its `3 stickers` / `5+ stickers` rows,
