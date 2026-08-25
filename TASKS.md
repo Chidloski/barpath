@@ -63,34 +63,37 @@ the last entry in `KNOWN_ROM_FAILURES`.
   the referee's own ~3 cm lockout wander, so no conclusion moves — but the CSVs
   are stale by the repo's own rule and nothing was committed.
 
-- **THE DETECTOR IS STILL IN PIXELS, and it is the last piece of the 720p fix.**
-  `detect_frame(rgb, size=7, merge_px=3.0)` is a matched-filter kernel in
-  absolute pixels, and it runs BEFORE a plate is found, so it cannot use plate
-  units — it needs a frame-relative rule or a multi-scale search.
+- **OCCLUSION ROBUSTNESS IS ALREADY THERE — the passer-by was never the
+  problem** (H49, 2026-08-25). `bench_pause_105x2` was blamed on a person
+  crossing the lens with a water bottle at t=12 s. Re-measured after H48's plate
+  units: **96.9% coverage** (was 59.6), travel 26.4 cm inside bench's 20-35
+  range, no longer condemned. The occlusion costs ~3% of frames, which is what a
+  ~1.5 s block of a 45 s clip should cost, and `_reacquire` already carries the
+  track through it. The visible cause was not the cause; the invisible scale bug
+  was.
 
-  With plate units in place, `squat_ssb_120x4_2` (720p) gives:
+- **THE SSB SQUATS ARE STILL WRONG AFTER PLATE UNITS, AND IT IS PROBABLY THE
+  CAMBER, NOT THE RESOLUTION.** With H48 in place and the shipped detector:
 
-    | detector | fore-aft | travel | condemned |
+    | clip | fore-aft | travel | vs its own 360p reference |
     |---|---|---|---|
-    | size 7 (shipped) | 69.3 cm | 74.1 cm | yes |
-    | **size 13, merge 6** | **47.5 cm** | **76.5 cm** | **no** |
-    | size 15, merge 6 | 22.3 cm | 54.5 cm | no |
+    | `bench_pause_105x2` | 26.9 | 26.4 | FIXED, in range |
+    | `squat_ssb_120x4_2` | 69.3 | 74.1 | travel right, fore-aft over-reads |
+    | `squat_ssb_110x4_1` | 73.4 | 44.9 | both wrong (ref 48.6 / 79.7) |
 
-  against a 360p reference of 47.4 / 74.6 and a straight-bar squat range of
-  42.1-55.1 / 70.2-81.2. **Size 13 is right and 15 is wrong**, so the kernel is
-  sharply scale-sensitive and 13/7 = 1.86 is not the 2.0 the resolution ratio
-  would predict.
+  A 720p bench is fixed by plate units and the 720p SSB squats are not, so
+  resolution is no longer the discriminator — the BAR is. **An SSB's sleeve is
+  cambered, so it presents the plate OBLIQUELY and the sticker ring projects as
+  an ellipse**, which was visible in the frames at the very start of this and
+  was dropped when the resolution story took over. A circle-fit centre slides
+  along an ellipse's major axis as the plate rotates, which is exactly a large
+  false FORE-AFT excursion on a vertical lift.
 
-  **AND 13 DOES NOT GENERALISE — tested, not assumed.** On
-  `squat_ssb_110x4_1` the same size 13 gives fore-aft 80.7 / travel 85.0,
-  condemned, at r = 165.6 px, against that clip's own 360p reference of
-  48.6 / 79.7. So the right kernel differs between two clips of the same lift,
-  same session and same resolution, and **no per-resolution constant will do**.
-
-  The fix has to be a SEARCH rather than a rule: run the detector at several
-  scales and keep the one whose constellation best fits a ring, which is the
-  same move as `radius_bounds` and for the same reason. Do not fit a formula to
-  one clip — that was tried here and the second clip refuted it.
+  That also explains why a detector kernel of 13 px "fixed" one SSB clip and
+  broke another: it was noise, not signal, and no per-resolution constant was
+  ever going to hold. `src/vtrack/` already has a conic path for tilted plates
+  (`_reacquire_conic`, semi-major axis) — the question is why the SSB is not
+  taking it. **Test the ellipse hypothesis before touching the detector again.**
 
 - **`deadlift_180x3_20260825` is the extreme case of the same bug** — shot close
   AND at 720p, so its plate is ~190 px, furthest outside the band; it locks 87 px
