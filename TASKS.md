@@ -101,6 +101,15 @@ the last entry in `KNOWN_ROM_FAILURES`.
   been tested and refuted: `LATTICE_AGREE_PX`, the detector kernel size, a
   per-resolution constant, and the camber.
 
+  **Physical facts from the owner, 2026-08-25** — not inferred, and they close
+  two lines of enquiry. The SSB sets are **loaded identically to every other
+  squat set**, so the stickered plate, what sits outboard of it and
+  `geometry.marker_plane_m`'s assumption are all unchanged. The one difference
+  is that the SECOND set, `squat_ssb_120x4_2`, has **a portion of the top of the
+  frame blocked**. Note that does NOT line up with the failure: set 2 is the one
+  whose travel comes out RIGHT (74.1 cm), while set 1 with an unobstructed frame
+  is the one that badly under-reads (44.9 against a 79.7 reference).
+
   **Next measurement, and stop hypothesising until it is done**: track one SSB
   clip at both resolutions and compare FRAME BY FRAME to find where the two
   diverge. That localises the failure in time and says what is happening at that
