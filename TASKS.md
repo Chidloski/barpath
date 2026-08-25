@@ -79,9 +79,18 @@ the last entry in `KNOWN_ROM_FAILURES`.
   against a 360p reference of 47.4 / 74.6 and a straight-bar squat range of
   42.1-55.1 / 70.2-81.2. **Size 13 is right and 15 is wrong**, so the kernel is
   sharply scale-sensitive and 13/7 = 1.86 is not the 2.0 the resolution ratio
-  would predict. ONE clip is not enough to fit a rule to that; test 13 across
-  the other five 720p clips before shipping any formula, and prefer a
-  multi-scale search to a rounding rule if the value moves between them.
+  would predict.
+
+  **AND 13 DOES NOT GENERALISE — tested, not assumed.** On
+  `squat_ssb_110x4_1` the same size 13 gives fore-aft 80.7 / travel 85.0,
+  condemned, at r = 165.6 px, against that clip's own 360p reference of
+  48.6 / 79.7. So the right kernel differs between two clips of the same lift,
+  same session and same resolution, and **no per-resolution constant will do**.
+
+  The fix has to be a SEARCH rather than a rule: run the detector at several
+  scales and keep the one whose constellation best fits a ring, which is the
+  same move as `radius_bounds` and for the same reason. Do not fit a formula to
+  one clip — that was tried here and the second clip refuted it.
 
 - **`deadlift_180x3_20260825` is the extreme case of the same bug** — shot close
   AND at 720p, so its plate is ~190 px, furthest outside the band; it locks 87 px
