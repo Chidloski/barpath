@@ -63,14 +63,45 @@ the last entry in `KNOWN_ROM_FAILURES`.
   the referee's own ~3 cm lockout wander, so no conclusion moves — but the CSVs
   are stale by the repo's own rule and nothing was committed.
 
-- **OCCLUSION ROBUSTNESS IS ALREADY THERE — the passer-by was never the
-  problem** (H49, 2026-08-25). `bench_pause_105x2` was blamed on a person
-  crossing the lens with a water bottle at t=12 s. Re-measured after H48's plate
-  units: **96.9% coverage** (was 59.6), travel 26.4 cm inside bench's 20-35
-  range, no longer condemned. The occlusion costs ~3% of frames, which is what a
-  ~1.5 s block of a 45 s clip should cost, and `_reacquire` already carries the
-  track through it. The visible cause was not the cause; the invisible scale bug
-  was.
+- **H48 DID NOT FIX 720p, AND IT MADE THE FAILURE SILENT.** Withdrawn on
+  2026-08-26 after LOOKING at the review figures, which is the step that was
+  skipped. Every claim below had been made from summary statistics alone.
+
+  After the corpus re-track, all six 720p clips pass more gates than before and
+  **every one of their paths is nonsense**:
+
+    | clip | cov | travel | reps | gates | the path |
+    |---|---|---|---|---|---|
+    | `bench_pause_105x2` | 97.9% | 26.4 cm | 2/2 | PASS | flat at 20 cm, no press cycles |
+    | `deadlift_160x6` | 89.5% | 47.1 cm | 6/6 | PASS | flat at 30 cm, square jumps to 0 |
+    | `squat_ssb_120x4_2` | 99.8% | 74.1 cm | 4/4 | PASS | scribble, −50..+20 cm fore-aft |
+    | `deadlift_180x3` | 100% | 20.5 cm | 2/3 | flagged | — |
+    | `squat_ssb_110x4_1` | 87.3% | 44.9 cm | 3/4 | flagged | — |
+    | `squat_ssb_130x4_3` | 97.7% | 50.9 cm | 9/4 | flagged | — |
+
+  **Three of the six now pass every check while tracking nothing.** Before H48
+  they were flagged. So the refactor converted loud failures into silent ones on
+  this footage — which is worse, and is exactly the D2 failure `tracked.review`
+  exists to prevent.
+
+  **WITHDRAWN with it**: "occlusion robustness is already there" (that rested on
+  `bench_pause_105x2`'s coverage and travel, and its path is flat), "H48 fixes
+  the 720p vertical", and "`squat_ssb_120x4_2`'s travel is right".
+
+  **Also unverified**: the 360p-downscale figures used as the reference
+  throughout (47.4 cm fore-aft, 74.6 travel) were never LOOKED at either. Treat
+  them as unconfirmed until someone opens the figure.
+
+  **The six 720p tracks are deliberately NOT committed** — they are in the
+  session scratchpad, not `data_v2/tracked/`. Committing a garbage track that
+  passes gates is how it becomes permanent, because a cached read never re-runs
+  `validate`.
+
+  **What survives H48**: it is a genuine no-op on the 33 pre-existing 360p
+  captures — median per-sample shift 0.000-0.070 cm and travel unchanged to
+  0.1 cm across all of them — and the radius band WAS a real blocker, with locks
+  moving from 50-94 px to 155-260. Finding the right plate simply was not
+  sufficient to track it.
 
 - **THE SSB SQUATS ARE STILL WRONG AFTER PLATE UNITS, AND THE CAUSE IS NOT
   KNOWN.** With H48 in place and the shipped detector:
