@@ -59,7 +59,12 @@ from .detect import strict_pts, all_pts
 # arrives at roughly 3 m/s, which at ~2 mm/px and 30 fps is about 50 px/frame,
 # so this leaves headroom over the fastest thing in the corpus while still
 # rejecting the 200 px jumps `squat_170x1` made when its fit was unconstrained.
-MAX_STEP_PX = 75.0
+# All four of the tolerances below are FRACTIONS OF THE PLATE RADIUS (H48,
+# 2026-08-25). They were absolute pixels, tuned when every capture in the corpus
+# was 360x640; `geom.REF_R_PX` records the median radius they were tuned at and
+# every ratio here is the old value over it. See `geom` for why, and for the
+# 720p failure that forced it.
+MAX_STEP_R = 75.0 / geom.REF_R_PX
 
 # Re-acquisition gates. The radius band is far tighter than the initial search
 # because the plate's apparent size is near-constant within a clip — measured
@@ -95,7 +100,7 @@ REACQ_VERIFY_OK = 4      # of which this many must hold >= 5 slots
 # `deadlift_160x4_2` 51.6 cm, `squat_170x1` 58.4 and `bench_92.5x6_2` 27.0 are
 # all unmoved at 8.0, against the 58.5 cm and spiked height trace that clip gave
 # with no guard at all.
-LATTICE_AGREE_PX = 8.0
+LATTICE_AGREE_R = 8.0 / geom.REF_R_PX
 
 # Fewest points the lattice fit will accept. THREE is not enough, and the
 # failure is quiet: with only three points and 8 px of slack, a lattice-
@@ -107,9 +112,9 @@ LATTICE_AGREE_PX = 8.0
 # frame simply being refused.
 LATTICE_MIN_PTS = 4
 
-REACQ_BASE_REACH = 25.0  # px allowed even at zero speed, for detector noise
-SPEED_SLACK = 12.0       # px/frame added to the last speed: free fall plus slop
-REACQ_MAX_REACH = 450.0  # px, hard ceiling however long the track was lost
+REACQ_BASE_REACH_R = 25.0 / geom.REF_R_PX   # allowed even at zero speed
+SPEED_SLACK_R = 12.0 / geom.REF_R_PX       # per frame, added to the last speed
+REACQ_MAX_REACH_R = 450.0 / geom.REF_R_PX  # hard ceiling however long it was lost
 
 
 def _fit_circle(p, r_hint=None, r_weight=0.0):
@@ -161,7 +166,7 @@ def _fit_centre_lattice(p, slot, phase, r):
     ex = p[:, 1] - r * np.cos(th)
     cy, cx = float(np.median(ey)), float(np.median(ex))
     spread = float(np.median(np.hypot(ey - cy, ex - cx)))
-    if spread > LATTICE_AGREE_PX:
+    if spread > LATTICE_AGREE_R * r:
         return None
     return cy, cx
 
@@ -276,7 +281,7 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
 
     # A barbell cannot teleport. Before this gate `squat_170x1` twice moved its
     # centre 200 px in one frame while reporting a healthy residual.
-    if np.hypot(ncy - cy, ncx - cx) > MAX_STEP_PX:
+    if np.hypot(ncy - cy, ncx - cx) > MAX_STEP_R * nr:
         return None
 
     d = np.hypot(p[:, 0] - ncy, p[:, 1] - ncx)
@@ -299,21 +304,24 @@ def _reacquire(pts, shape, r_lock, radii, rings, last_cy, last_cx, gap,
     not by a constant, and that distinction is the whole gate.** A constant wide
     enough for a dropped deadlift — lost at 20 px/frame and still accelerating —
     is wide enough to cross a bench press's entire frame, and a first attempt
-    using `MAX_STEP_PX * gap` did exactly that: `bench_92.5x6_2` re-acquired a
+    using `MAX_STEP_R * gap` did exactly that: `bench_92.5x6_2` re-acquired a
     plate racked in the background and reported 50.6 cm of travel on a bench
     press, against 27.0 before the fix. The bar's own speed separates the two
     cases without a threshold on the lift, because a bench bar that has just
     been lost was moving slowly and a dropped deadlift was not.
 
-    `SPEED_SLACK` is what a frame of free fall adds (about 0.33 m/s, ~7 px at
-    this scale) plus room for the estimate itself being stale.
+    `SPEED_SLACK_R` is what a frame of free fall adds (about 0.33 m/s, ~7 px
+    at 360x640) plus room for the estimate itself being stale, as a fraction of
+    the plate radius (H48).
     """
     hyp = geom.frame_hypotheses(pts, shape, radii, rings, top=4,
                                 min_inliers=4, lattice=True,
                                 min_slots=REACQ_MIN_SLOTS)
     if not hyp:
         return None
-    reach = min(REACQ_MAX_REACH, gap * (speed + SPEED_SLACK) + REACQ_BASE_REACH)
+    reach = min(REACQ_MAX_REACH_R * r_lock,
+                gap * (speed + SPEED_SLACK_R * r_lock)
+                + REACQ_BASE_REACH_R * r_lock)
     for h in hyp:
         if abs(h["r"] - r_lock) / r_lock > REACQ_R_TOL:
             continue

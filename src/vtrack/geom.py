@@ -39,16 +39,54 @@ import numpy as np
 # flagged there as transferred rather than measured for other plates.
 # Kept as a parameter so the caller decides.
 
-# A detection counts as on the circle if it is within this many pixels of it.
-# At 360x640 a sticker is ~5 px across and `detect` locates it to well under a
-# pixel, so this is dominated by how non-circular the projection is (tilt), not
-# by detection noise.
-RING_TOL = 3.0
+# EVERYTHING SCALE-DEPENDENT IN THIS TRACKER IS EXPRESSED RELATIVELY (H48,
+# 2026-08-25), on the owner's instruction that "the tracker should always work
+# in plate units". Absolute pixels were an invisible assumption that the whole
+# corpus happened to satisfy, and it broke the moment the camera changed:
+#
+#     the 2026-08-24/25 captures are 720x1280 where every earlier one is
+#     360x640, so their plates are ~200 px where the band below allowed 145.
+#     The seed could not see the plate at all and locked clutter instead —
+#     50 to 94 px on all six clips, every one of them wrong (H47).
+#
+# TWO REFERENCES, because there is a chicken and egg. Before a plate is found
+# the only scale-free reference is the FRAME; after it is found, the plate
+# itself is a far better one, because it tracks the camera moving closer as
+# well as the sensor gaining pixels.
+#
+# `REF_R_PX` is what the absolute constants were tuned against: the median
+# locked radius over the 34 pre-2026-08-24 captures, all 360x640. Every ratio
+# below is the old pixel value divided by it, so the tracker behaves as it
+# always did on a capture of median size and now SCALES on one that is not.
+# **This is deliberately not bit-identical on the existing corpus** — a fixed
+# 8 px becomes 0.0924 r, which is 6.8 px on the smallest plate and 10.2 on the
+# largest — and that is the point rather than a regression.
+REF_R_PX = 86.6
 
-# The sticker circle's radius in pixels, searched over this band. The plates run
-# 150-220 px across in this footage, so the sticker circle sits near 65-110 px;
-# the band is deliberately wider than that on both sides.
-R_MIN, R_MAX = 45.0, 145.0
+# A detection counts as on the circle if it is within this fraction of the
+# radius of it. At 360x640 a sticker is ~5 px across and `detect` locates it to
+# well under a pixel, so this is dominated by how non-circular the projection is
+# (tilt), not by detection noise — and tilt is a fraction of the plate, which is
+# why the ratio is the right form. Was RING_TOL = 3.0 px.
+RING_TOL_R = 3.0 / REF_R_PX
+
+# The sticker circle's radius, searched over this band, as a FRACTION OF FRAME
+# HEIGHT — the only scale-free reference available before a plate is found. The
+# plates run 150-220 px across in 360x640 footage, so the sticker circle sits
+# near 65-110 px; the band is deliberately wider than that on both sides. Was
+# R_MIN, R_MAX = 45.0, 145.0 px, i.e. this band on a 640-high frame.
+R_MIN_FRAC, R_MAX_FRAC = 45.0 / 640.0, 145.0 / 640.0
+
+
+def radius_bounds(shape) -> tuple[float, float]:
+    """The plate-radius search band in pixels, for a frame of this shape.
+
+    `shape` is (height, width) as `detect_clip` returns it. Height rather than
+    width because the footage is portrait and the plate is sized against the
+    lifter, who fills the height.
+    """
+    h = float(shape[0])
+    return R_MIN_FRAC * h, R_MAX_FRAC * h
 
 
 # ------------------------------------------------------------- geometry --
@@ -83,11 +121,17 @@ def vote_centres(pts, shape, radii, rings, bin_px=2):
     return acc
 
 
-def _refine(pts, cy, cx, r, tol=RING_TOL, iters=3):
-    """Least-squares circle through the inliers, re-selecting them each pass."""
+def _refine(pts, cy, cx, r, tol=None, iters=3):
+    """Least-squares circle through the inliers, re-selecting them each pass.
+
+    `tol` defaults to `RING_TOL_R * r` — the ring tolerance is a fraction of the
+    plate, not a pixel count (H48). It is re-derived from the CURRENT radius on
+    every pass, so a hypothesis that refines toward a different size carries its
+    tolerance with it.
+    """
     for _ in range(iters):
         d = np.hypot(pts[:, 0] - cy, pts[:, 1] - cx)
-        inl = np.abs(d - r) < tol
+        inl = np.abs(d - r) < (RING_TOL_R * r if tol is None else tol)
         if inl.sum() < 3:
             return cy, cx, r, inl
         p = pts[inl]
@@ -101,7 +145,7 @@ def _refine(pts, cy, cx, r, tol=RING_TOL, iters=3):
         cy, cx = sol[0], sol[1]
         r = np.sqrt(max(1e-6, sol[2] + cy ** 2 + cx ** 2))
     d = np.hypot(pts[:, 0] - cy, pts[:, 1] - cx)
-    return cy, cx, r, np.abs(d - r) < tol
+    return cy, cx, r, np.abs(d - r) < (RING_TOL_R * r if tol is None else tol)
 
 
 def angular_spread(pts, cy, cx):
@@ -202,6 +246,7 @@ def frame_hypotheses(pts, shape, radii, rings, top=6, bin_px=2,
         return []
     acc = vote_centres(pts, shape, radii, rings, bin_px)
     flat = acc.ravel()
+    r_lo, r_hi = radius_bounds(shape)
     n = min(scan, flat.size)
     idx = np.argpartition(-flat, n - 1)[:n]
     idx = idx[np.argsort(-flat[idx])]
@@ -212,9 +257,9 @@ def frame_hypotheses(pts, shape, radii, rings, top=6, bin_px=2,
             break
         cy, cx, r, inl = _refine(pts, (yb + 0.5) * bin_px,
                                  (xb + 0.5) * bin_px, radii[k],
-                                 tol=RING_TOL if tol is None else tol)
+                                 tol=tol)
         m = int(inl.sum())
-        if m < min_inliers or not (R_MIN <= r <= R_MAX):
+        if m < min_inliers or not (r_lo <= r <= r_hi):
             continue
         p = pts[inl]
         if angular_spread(p, cy, cx) > max_gap:
