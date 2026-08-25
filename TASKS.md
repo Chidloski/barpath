@@ -91,9 +91,27 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
   That also explains why a detector kernel of 13 px "fixed" one SSB clip and
   broke another: it was noise, not signal, and no per-resolution constant was
-  ever going to hold. `src/vtrack/` already has a conic path for tilted plates
-  (`_reacquire_conic`, semi-major axis) — the question is why the SSB is not
-  taking it. **Test the ellipse hypothesis before touching the detector again.**
+  ever going to hold.
+
+  **`src/vtrack/` HAS NO CONIC OR ELLIPSE HANDLING AT ALL** — checked, after this
+  entry first claimed it did. Its stated design premise is the opposite: *"this
+  one uses the owner's prior that the eight stickers lie on a CIRCLE AT EVEN
+  SPACING, and uses it in the search rather than only in the fit"*
+  (`path.py`). A cambered sleeve violates both halves of that prior at once —
+  obliquity puts the stickers on an ellipse, and projection destroys the even
+  angular spacing that `geom.symmetry8` searches on. So the SSB is not failing
+  to take a fallback; it is breaking the assumption the whole tracker is built
+  on. Supporting an SSB means giving `vtrack` a genuine tilted-plate path, which
+  is a real piece of work and not a constant.
+
+- **`src/README.md`'s rim-layout table (~line 388) DOCUMENTS A DELETED
+  TRACKER**, and it actively misleads. Its `3 stickers` / `5+ stickers` rows,
+  `ellipse_candidates`, `_reacquire_conic` and the C26/C27 discussion around
+  them all describe `markers.py`, deleted on 2026-08-19 (H21). None of those
+  functions exists in `src/vtrack/`. Found 2026-08-25 the hard way: the entry
+  above was written asserting `vtrack` had a conic path because that table says
+  so. `CLAUDE.md` points at `src/README.md` as the file that "covers the video
+  referee in depth", so a reader has every reason to trust it.
 
 - **`deadlift_180x3_20260825` is the extreme case of the same bug** — shot close
   AND at 720p, so its plate is ~190 px, furthest outside the band; it locks 87 px
