@@ -3407,18 +3407,23 @@ file** — it predates G1 and is not G1's to caption, but it is doc debt and
 somebody should.*
 
 
-## 95 — the fore-aft sign is the watch screen normal (H52)
+## 95 — each body axis scored against the video (H53)
 
-`analysis/95_fore_aft_sign.png`. Left: |dot| of the watch screen normal and of
-the crown with the shipped display axis, per lift. The two axes SWAP ROLES with
-grip — the screen normal is 0.91-0.92 on bench and deadlift and 0.95 on an SSB
-squat, while the crown is ~0 on bench and deadlift and 0.82-0.93 on a BACK
-squat. Neither is strong on a back squat, which is why squat's sign is the one
-that will not settle. Right: the rule agrees with the axis the pipeline already
-shipped on 9 of 9 benches and 10 of 10 deadlifts and 0 of 12 squats, so it
-DERIVES the two hand-set constants and inverts the third. Re-running every
-capture either side gives 11/11 and 14/14 bit-identical and 16/16 exactly
-flipped, with nothing in between.
+`analysis/95_fore_aft_sign.png`. **This figure replaced a CIRCULAR one and the
+owner caught it.** The first version plotted |dot| of each body axis against the
+shipped display axis — but `anatomical_axis` builds that axis FROM the screen
+normal, so it scored self-consistency rather than fore-aft alignment, and it
+reported the screen normal at 0.95 on an SSB where the screen plane is roughly
+the fore-aft plane and the normal cannot indicate fore-aft at all.
+
+Rebuilt non-circularly: construct the display axis FROM each candidate, then
+score its projection against the video. Left, median |correlation| — the screen
+normal wins on bench (0.916 vs 0.789) and the crown edges it on a back squat
+(0.755 vs 0.743) while being useless on a deadlift (0.063), which is what the
+wrist geometry predicts. Right, which way round, against the camera side: the
+crown takes a back squat 6/8 against the screen normal's 5/8, and BOTH are 0/3
+on SSB, so the crown reverses with grip. n=3 on SSB, so nothing is shipped from
+that column.
 
 ## 96 — the two sets that still fail (H52)
 

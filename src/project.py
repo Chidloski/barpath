@@ -313,14 +313,30 @@ BAR_ANGLE_BY_LIFT = {"squat": -8.0}
 # vector tips 31-55 degrees out of horizontal (H44), leaving a short and
 # unstable horizontal projection. A weak reference gives an unreliable sign.
 #
-# THE CROWN IS THE SAME RULE HERE, NOT AN ALTERNATIVE TO IT. Scored the same
-# way the crown also gets 6 of 10 on squat and **fails on exactly the same four
-# captures** — `squat_155x4_3`, `squat_pause_145x4_1`, `squat_ssb_110x4_1` and
-# `squat_ssb_130x4_3`. The two axes swap roles with grip, which is the physics
-# working rather than a coincidence: |dot| with the display axis is 0.82-0.93
-# for the crown on a BACK squat where the screen normal manages 0.32-0.49, and
-# 0.95 for the screen normal on an SSB where the crown manages 0.18-0.21.
-# Picking whichever is better aligned, per capture, still scores 6 of 10.
+# THE CROWN BEATS IT ON A BACK SQUAT, and the first version of this block said
+# otherwise on a CIRCULAR measurement. That version compared each body axis
+# against the display axis by |dot| — but `anatomical_axis` BUILDS the display
+# axis from the screen normal, so the comparison scored self-consistency and not
+# fore-aft alignment, and it reported the screen normal at 0.95 on an SSB where
+# the owner's geometry says the screen plane is roughly the fore-aft plane and
+# the normal cannot indicate fore-aft at all. The owner was right to reject it.
+#
+# Re-measured non-circularly — build the display axis FROM the candidate, then
+# score the projection against the video:
+#
+#     variant        screen normal        crown        camera-side sign
+#     bench             0.916             0.789        n/a (supine)
+#     deadlift          0.307             0.063        5/8   vs  3/8
+#     back squat        0.743             0.755        5/8   vs  6/8
+#     SSB squat (n=3)   0.393             0.310        0/3   vs  0/3
+#
+# So the crown is the better SIGN reference on a back squat and useless on a
+# deadlift, which is what the wrist geometry predicts. **A per-variant marker is
+# therefore justified in principle and is NOT shipped here**: the SSB evidence
+# is three captures, one of which has a rep the tracker loses, and on those
+# three the crown is 0 of 3 — it REVERSES against a back squat rather than
+# holding direction. Shipping a constant on n=3 is how `FORE_AFT_SENSE` got its
+# squat entry wrong in the first place. See `analysis/95` and TASKS.md.
 SCREEN_NORMAL_SIGN = -1.0  # documentation only; the orientation is inline below
 
 # THE CROWN WAS TRIED AS SQUAT'S SIGN AND REJECTED (H44/H47, 2026-08-25).

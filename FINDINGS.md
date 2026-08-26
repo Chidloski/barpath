@@ -104,21 +104,21 @@ correctness-outranks-score.
 gone.** The axis points INTO the screen. dot(into-screen, the shipped axis)
 agrees bench 9/9, deadlift 10/10, squat 0/12 at |dot| 0.92/0.91/0.39; re-run
 either side it is bit-identical on 11/11 benches and 14/14 deadlifts and exactly
-inverted on 16/16 squats, nothing between. One rule DERIVES the two constants
-assumed and inverts the one guessed: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
+inverted on 16/16 squats. One rule DERIVES the two assumed constants and inverts
+the guessed one: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
 
 **It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed
 body direction beats that over a full-sphere sweep, against bench's 0 of 7 raw.
-Screen normal and crown both reach exactly 6 and fail on the SAME four captures;
-they swap roles with grip (crown 0.82-0.93 on a back squat where the screen
-normal manages 0.32-0.49, reversed on an SSB), so choosing the better-aligned
-one gains nothing. The reason is the azimuth of every watch axis from the
-lifter's anterior: circular consistency **0.22-0.33 on squat against 0.77-0.80
-on bench**. Within a set the wrist holds to 9-13 degrees; it is BETWEEN sets
-that its bearing moves. Displacement rules do better on squat (majority-positive
-8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the
-reconstruction's own output: patches, not the rule. Also eliminated: camera
-side, a mirrored clip (owner-confirmed), sync, and a stale tracker cache.
+Scored NON-CIRCULARLY (build the axis from the candidate, then score it against the
+video) the crown is the better sign reference on a BACK squat — 6/8 vs the screen
+normal's 5/8, |corr| 0.755 vs 0.743 — and useless on a deadlift (0.063); on SSB both are
+0/3, so the crown REVERSES with grip, and a per-variant marker is justified but not
+shipped on n=3. The underlying reason is the azimuth of every watch axis from the
+lifter's anterior: circular consistency **0.22-0.33 on squat against 0.77-0.80 on
+bench**, moving BETWEEN sets. Displacement rules do better on squat (majority-positive
+8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the reconstruction's own
+output: patches. Also eliminated: camera side, a mirrored clip, sync, a stale cache, and
+marker locality (H53 — 34,326 of 72,087 slot choices changed, no summary moved).
 
 **Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation
 axis is **3–25× more reproducible** than the video-identified reference it was

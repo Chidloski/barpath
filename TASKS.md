@@ -66,6 +66,42 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
+- **MARKER LOCALITY WAS BUILT AND REJECTED: it moves nothing (H53).** The owner
+  asked for it — *"once you have a plate found in the next frames prioritise the
+  search close to the pixel locations of the markers you have"* — against a
+  diagnosis of `squat_ssb_120x4_2` rep 3 as a cap brim revealing a reflective
+  sticker. Implemented in `_step`'s slot dedup two ways: prefer the candidate
+  nearest where that slot sat last frame (previous positions motion-compensated
+  by the predicted displacement, so the gate covers stray rather than travel),
+  and REFUSE a lone candidate that is far from it.
+
+  **Measured across six clips, no summary statistic moves** — travel, fore-aft,
+  rep count and coverage are identical on all six, with one residual going
+  1.21 -> 1.22 px. The per-frame path does move, but negligibly: median
+  0.000-0.002 cm and a worst case of 0.70 cm against a 1 cm spec.
+
+  Instrumented on `squat_ssb_120x4_2` the prior is far from idle — it changes
+  **34,326 of 72,087 contested slot choices**. It changes the choices and not
+  the answer, because `_fit_centre_lattice` takes a MEDIAN over per-sticker
+  centre estimates and absorbs a displaced point. The locality prior is
+  redundant with a robustness mechanism the tracker already has, which is the
+  finding worth keeping.
+
+  **And it could not have fixed rep 3 anyway, because that failure is
+  STARVATION, not mis-assignment.** `n_markers` collapses to 3 for a sustained
+  window; the slots are EMPTY, and no rule about which candidate fills a slot
+  can create a candidate. Looking at the frames says why: at t = 33 s, the top
+  of the rep, the plate is cut by the dark foreground bar across the top of
+  frame; at t = 36 s, the bottom, the rack upright crosses its right side. Both
+  are rig occlusion. The reflective sticker the owner saw is real, but it is not
+  what is binding here — a far detection does not even reach the slot dedup,
+  since `_gather` rejects it at the annulus first.
+
+  **What would actually help** is admitting more real markers under occlusion,
+  not choosing better among the ones already admitted: the frames where this
+  fails have 3 visible stickers and `LATTICE_MIN_PTS` is 4.
+
+
 - **THE TWO BAD SETS, DIAGNOSED PER FRAME (`analysis/96_bad_sets.png`).** Both
   fail by MARKER STARVATION, and in both the whole-clip statistics are healthy
   while the figure is not.
