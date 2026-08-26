@@ -322,8 +322,11 @@ gets the same treatment at any resolution. H48 had converted the geometry and
 left the detector behind, which is the whole of the 720p failure: a size-7
 top-hat found 1 of 8 stickers on the 720x1280 captures and the seed locked onto
 rack clutter 85 px off the hub. Bit-identical on every 360x640 capture, so no
-committed figure moves. **The corpus is mixed resolution now** — 30 clips at
-360x640 and 6 at 720x1280 — so never hard-code a pixel length in this package.
+committed figure moves. **The corpus holds THREE resolutions** — 20 clips at
+360x640, 7 at 576x1024 and 2 at 720x1280 — so never hard-code a pixel length in
+this package, and never hard-code a clip's resolution in a test either
+(`tests/test_vtrack.py::_ref_clip` chooses one, after naming one broke the day
+the owner re-supplied that clip at a different size).
 
 **The figures are NOT committed, as of 2026-08-23 — `analysis/tracking/` is
 gitignored.** They regenerate from the cached CSVs in seconds and nothing reads
@@ -348,8 +351,10 @@ that produced it. *`--force` did not actually re-track until 2026-08-17 (H14),
 so if you are re-reading an old result that depended on a re-track, check the
 date.*
 
-**`pipeline.find_video` returns `None` for six captures whose `.mov` is no
-longer on disk** (noticed 2026-08-20). All six still score, because the tracked
+**`pipeline.find_video` returns `None` for captures whose `.mov` is no longer
+on disk, AND for any clip using the `l`/`r` camera-side suffix** — it pairs by
+`capture_stem.startswith(video_stem)`, which the suffix breaks (2026-08-26).
+See `TASKS.md`. All six still score, because the tracked
 path is cached and committed — so anything iterating the corpus should pair
 through `data_v2/tracked/` rather than through the video. `analysis/78_set_paths.py`
 shows the pattern.

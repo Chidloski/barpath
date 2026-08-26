@@ -106,16 +106,30 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
   **Result on the six 720p clips**, each figure LOOKED at:
 
-    | clip | reps | travel | verdict |
-    |---|---|---|---|
-    | `deadlift_160x6_20260825` | 6/6 | 55.7 | CLEAN — committed |
-    | `squat_ssb_110x4_1` | 4/4 | 80.7 | CLEAN — committed |
-    | `deadlift_180x3` | 3/3 | 55.6 | vertical right, **CONDEMNED** — withheld |
-    | `squat_ssb_130x4_3` | 4/4 | 74.6 | 11 over-speed frames — withheld |
-    | `squat_ssb_120x4_2` | 5/4 | 54.5 | **STILL BROKEN** — withheld |
-    | `bench_pause_105x2` | — | — | video removed mid-session, unverifiable |
+    | clip | res | reps | travel | verdict |
+    |---|---|---|---|---|
+    | `squat_135x4_1` | 576 | 4/4 | 77.4 | CLEAN — committed |
+    | `squat_145x4_2_l` | 576 | 4/4 | 82.6 | CLEAN — committed |
+    | `squat_155x4_3` | 576 | 4/4 | 73.2 | CLEAN — committed |
+    | `squat_ssb_110x4_1` | 576 | 4/4 | 80.4 | CLEAN — committed |
+    | `squat_ssb_130x4_3` | 576 | 4/4 | 75.7 | CLEAN — committed |
+    | `deadlift_160x6_20260825` | 720 | 6/6 | 55.7 | CLEAN — committed |
+    | `deadlift_180x3` | 720 | 3/3 | 55.6 | vertical right, **CONDEMNED** |
+    | `squat_ssb_120x4_2` | 576 | 4/4 | 80.4 | rep 3 is a scribble — withheld |
+    | `bench_pause_105x2` | 576 | 3/2 | 49.1 | **CONDEMNED** — withheld |
 
-  **Only TWO are committed.** An earlier reading of this table called
+  **Rewritten after the 2026-08-26 recovery re-tracked seven of these at
+  576x1024.** Five squats that were broken or withheld are now clean and
+  committed, including all three SSB sets bar one — so the SSB grip experiment
+  for squat's fore-aft sign is available after all. Two remain bad, and neither
+  is a resolution problem: `bench_pause_105x2` is CONDEMNED at 2.9% over-speed
+  frames and is the water-bottle occlusion clip, and `squat_ssb_120x4_2` reads
+  4/4 reps at 100% coverage and 0.88 px residual while its **rep 3 is a
+  scribble of teleports** — one over-speed frame survives conditioning, and
+  whole-clip statistics hide it completely. That clip is the one with the
+  blocked frame top.
+
+  An earlier reading of this table called
   `deadlift_180x3` clean on the strength of its 3/3 reps and 55.6 cm of travel;
   `condition.condemned` disagrees — 17 frames (2.4%) imply motion faster than
   free fall, the lockout streak visible in its figure — and the gate is right.
@@ -152,16 +166,42 @@ the last entry in `KNOWN_ROM_FAILURES`.
   from `data_v2/video/` at ~14:30 on 2026-08-26**, so it could not be re-tracked
   under the scale fix and its status is unknown.
 
-- **NINE `.mov` FILES WERE REMOVED FROM `data_v2/video/` at ~14:30 on
-  2026-08-26**, mid-session, by a Finder operation (the directory and its
-  `.DS_Store` carry that timestamp; Trash is empty). Nothing in `src/` or
-  `run.py` deletes files — there is no `unlink`, `rmtree`, `os.remove` or
-  `shutil.move` anywhere in either. Gone: `squat_135x4_1`, `squat_145x4_2`,
-  `squat_155x4_3`, `squat_pause_140x4_2`, `squat_pause_140x4_3`, all three
-  `squat_ssb_*` and `bench_pause_105x2`. The 41 raw IMU captures are intact and
-  `data_v2/video/*` is gitignored, so git records nothing. **Recorded, not
-  acted on** — if this was deliberate, say so; if not, they are recoverable
-  only from wherever they were moved to.
+- **TWO CLIPS ARE PERMANENTLY LOST: `squat_pause_140x4_2_20260806` and
+  `squat_pause_140x4_3_20260806`.** Nine `.mov` files were deleted from
+  `data_v2/video/` by accident on 2026-08-26; the owner recovered seven. These
+  two were not recovered and `data_v2/video/*` is gitignored, so nothing in the
+  repo ever held a copy. **Their committed 360x640 tracks in `data_v2/tracked/`
+  are now the ONLY record of them** — they still referee reps and vertical from
+  cache, they can never be re-tracked, and deleting those two CSVs destroys the
+  captures outright. Both are squats under review for the fore-aft sign, which
+  is the open problem most likely to want a re-track.
+
+- **THE CORPUS NOW HOLDS THREE VIDEO RESOLUTIONS**, and the recovered clips are
+  not the resolution they were. The seven recovered files came back at
+  **576x1024** — not the 720x1280 the four 2026-08-24/25 clips were, and not the
+  360x640 that `squat_135x4_1`, `squat_145x4_2` and `squat_155x4_3` originally
+  were. So the corpus is 20 clips at 360x640, 7 at 576x1024 and 2 at 720x1280,
+  and everything was re-tracked at its own scale. H50's frame-unit detector
+  absorbed the third resolution with **no new constant** (scale 1.6, kernel 11).
+
+  **Cross-resolution agreement is the strongest evidence the fix is real**:
+  `squat_ssb_110x4_1` reads 80.4 cm travel / 48.2 cm fore-aft at 576x1024
+  against 80.7 / 48.7 at 720x1280 — the same clip, two resolutions, 0.3 and
+  0.5 cm apart. `squat_145x4_2`'s plate radius went 81.3 px at 360p to 130.2 px
+  at 576x1024, a ratio of 1.602 against a resolution ratio of 1.600.
+
+- **THE `l`/`r` FILENAME CONVENTION BREAKS `pipeline.find_video`, SILENTLY.**
+  First real use of H45's convention: the owner renamed the left-filmed squat to
+  `squat_145x4_2_20260817_l.mov`. `camera_side` reads it correctly, but pairing
+  does not — `find_video` matches with
+  `capture_stem.startswith(video_stem)`, and
+  `squat_145x4_2_20260817_111625` does not start with
+  `squat_145x4_2_20260817_l`. It returns **None**, so that capture referees
+  nothing and says nothing about it. `tests/test_real_data.py`'s B4 gate builds
+  the same path by hand and `continue`s on a miss, so it silently drops the
+  capture too. **The convention is only half-implemented**: it is read where the
+  video is already known and ignored where the video must be found. Fixing
+  `find_video` needs a branch per the module table; the gate does not.
 
 - **THE SEVEN 2026-08-24/25 CAPTURES ARE TRACKED AND FIVE OF THEM ARE JUNK.**
   Their CSVs are written into `data_v2/tracked/` but **deliberately NOT

@@ -12,6 +12,7 @@ unless the footage is present.
 """
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 import numpy as np
@@ -463,7 +464,28 @@ def test_the_speed_gate_catches_what_the_travel_gate_cannot():
 
 # --- the detector's scale contract (H50) ---------------------------------
 
-_REF_CLIP = VIDEO / "squat_155x4_3_20260817.mov"
+@functools.lru_cache(maxsize=1)
+def _ref_clip():
+    """A cached clip still at `REF_H_PX`, CHOSEN rather than named.
+
+    The first version of these gates hardcoded `squat_155x4_3` — and broke the
+    day the owner re-supplied that clip at 576x1024, which is a hardcoded
+    resolution assumption inside the very tests that exist to forbid them. The
+    corpus now holds three resolutions and will hold more, so the reference is
+    whatever is still 640 tall and has a cached track to read a radius from.
+    """
+    from src.vtrack import detect
+
+    for clip in CLIPS:
+        if not (TRACKED / (clip.stem + ".csv")).is_file():
+            continue
+        try:
+            _w, h, _fps = detect.probe(clip)
+        except Exception:
+            continue
+        if h == int(detect.REF_H_PX):
+            return clip
+    return None
 
 
 def _some_frames(clip, n=6, stride=20):
@@ -478,7 +500,6 @@ def _some_frames(clip, n=6, stride=20):
     return out[:n]
 
 
-@pytest.mark.skipif(not _REF_CLIP.exists(), reason="data_v2 footage not present")
 def test_the_reference_height_detector_is_the_shipped_one():
     """The scaling must be a NO-OP on every capture measured before it.
 
@@ -488,8 +509,11 @@ def test_the_reference_height_detector_is_the_shipped_one():
     """
     from src.vtrack import detect
 
-    frames = _some_frames(_REF_CLIP)
-    assert frames and frames[0].shape[0] == 640
+    clip = _ref_clip()
+    if clip is None:
+        pytest.skip("no cached clip is still at REF_H_PX")
+    frames = _some_frames(clip)
+    assert frames and frames[0].shape[0] == int(detect.REF_H_PX)
 
     for i, fr in enumerate(frames):
         new = detect.detect_frame(fr)
@@ -499,7 +523,6 @@ def test_the_reference_height_detector_is_the_shipped_one():
             assert np.array_equal(new, old), f"frame {i} is not bit-identical"
 
 
-@pytest.mark.skipif(not _REF_CLIP.exists(), reason="data_v2 footage not present")
 def test_the_detector_finds_the_same_stickers_at_twice_the_size():
     """The gate the 720p failure would have tripped.
 
@@ -529,10 +552,10 @@ def test_the_detector_finds_the_same_stickers_at_twice_the_size():
     """
     from src.vtrack import detect
 
-    csv = TRACKED / (_REF_CLIP.stem + ".csv")
-    if not csv.exists():
-        pytest.skip("reference clip is not tracked")
-    d = _raw(csv)
+    clip = _ref_clip()
+    if clip is None:
+        pytest.skip("no cached clip is still at REF_H_PX")
+    d = _raw(TRACKED / (clip.stem + ".csv"))
     r_px = np.asarray(d["circumradius_px"], float)
 
     want = [100, 200, 400, 600, 800, 1000, 1200, 1400]
@@ -540,7 +563,7 @@ def test_the_detector_finds_the_same_stickers_at_twice_the_size():
     assert len(want) >= 4
 
     frames, cur = {}, 0
-    for chunk in detect.frames_rgb(_REF_CLIP):
+    for chunk in detect.frames_rgb(clip):
         for fr in chunk:
             if cur in want:
                 frames[cur] = fr.copy()
