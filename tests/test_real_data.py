@@ -1175,24 +1175,42 @@ def test_the_fore_aft_SIGN_agrees_with_the_video_B4_closed():
     # The squats whose sign the per-lift constant gets wrong. Named so the gate
     # stays green on what IS established while the failure stays visible;
     # deleting this tuple is the test that squat's direction is solved.
-    UNDER_REVIEW = ("squat_135x4_1_20260817",
-                    "squat_140x4_1_20260813",
-                    "squat_140x4_2_20260813",
-                    "squat_145x4_2_20260817",
-                    "squat_pause_140x4_1_20260820")
-    # 720p captures the tracker cannot yet handle — H47. NOT a squat-sign
-    # exception: these referee nothing at all until `src/vtrack/` is made
-    # flexible to frame size, and scoring them here would mix a tracker defect
-    # into a sign result. Skipped before `vs_truth` so the gate does not pay to
-    # re-track them either.
-    NOT_YET_TRACKABLE = ("bench_pause_105x2_20260824", "deadlift_180x3_20260825",
-                         "squat_ssb_110x4_1_20260824", "squat_ssb_120x4_2_20260824",
-                         "squat_ssb_130x4_3_20260824")
+    # SQUAT's residual failures after H52 flipped the sign to the screen normal.
+    # This list used to hold the OTHER five squats — 135x4_1, 140x4_1, 140x4_2,
+    # 145x4_2 and pause_140x4_1 — every one of which the flip FIXED. What is
+    # left is the two the flip broke. That is the honest shape of the change:
+    # squat went from 4 of 10 to 6 of 10, so it moved WHICH sets are mirrored as
+    # well as how many, and these two are the residue. See
+    # `project.SCREEN_NORMAL_SIGN` for why squat is weak (|dot| 0.39 against
+    # 0.91 on the other two lifts) and for the four captures that defeat the
+    # crown and the screen normal identically — and these ARE those four, which
+    # is the one encouraging thing about them: two independent body axes fail on
+    # the same sets, so the fault is in the wrist bearing on those captures and
+    # not in either rule. Note two are SSB, where the screen normal is otherwise
+    # its STRONGEST (|dot| 0.95): confidence in the reference does not predict
+    # correctness of the sign, which is what makes squat hard.
+    UNDER_REVIEW = ("squat_155x4_3_20260817",
+                    "squat_pause_145x4_1_20260806",
+                    "squat_ssb_110x4_1_20260824",
+                    "squat_ssb_130x4_3_20260824")
+    # Captures with no usable video track, so they referee nothing. NOT a
+    # squat-sign exception: scoring them would mix a tracker defect into a sign
+    # result. This list was five 720p captures the detector could not read at
+    # all (H47); H50 fixed the detector and H51 re-tracked them, so three of the
+    # five now score here. What is left is the two whose tracks are still bad —
+    # `bench_pause_105x2` is CONDEMNED and `squat_ssb_120x4_2` has one rep that
+    # is a scribble — and neither has a cached CSV, which is why they are named
+    # rather than merely absent.
+    NOT_YET_TRACKABLE = ("bench_pause_105x2_20260824",
+                         "squat_ssb_120x4_2_20260824")
 
     agree, checked, misses, excused = 0, 0, [], []
     for path in CAPTURES:
-        video = VIDEO / f"{path.stem.rsplit('_', 1)[0]}.mov"
-        if not video.exists():
+        # Pair through `find_video`, which knows about the l/r camera-side
+        # suffix; building the name by hand here dropped `squat_145x4_2` the
+        # moment the owner adopted the convention, and dropped it SILENTLY.
+        video = pipeline.find_video(path)
+        if video is None:
             continue
         if any(path.stem.startswith(t) for t in NOT_YET_TRACKABLE):
             continue

@@ -249,24 +249,27 @@ each step is shaped the way it is, and what was tried instead, is in
    the angle is now per-lift: `BAR_ANGLE_BY_LIFT` holds squat at -8 degrees,
    everything else keeps `BAR_ANGLE_DEG` = 23 and is bit-identical.
 
-   The SIGN comes from `FORE_AFT_SENSE` (B4), a per-lift constant, and it is
-   right 7 of 7 on bench and 8 of 10 on deadlift.
+   The SIGN comes from the WATCH SCREEN NORMAL (H52, 2026-08-26): the display
+   axis points INTO the screen. **The per-lift `FORE_AFT_SENSE` table is gone**
+   — it was this rule for two of its three entries. Re-running every capture
+   either side, the axis is bit-identical on 11 of 11 benches and 14 of 14
+   deadlifts and exactly inverted on 16 of 16 squats, so the rule DERIVES the
+   two constants that were assumed and inverts the one that was guessed.
+   Against the camera-side reference that squat goes **4 of 10 to 6 of 10**.
 
-   **IT IS 5 OF 10 ON SQUAT — chance — so a squat path may render MIRRORED, and
-   nothing in the pipeline can tell.** It is wrong on precisely the sets the
-   reconstruction otherwise tracks best (|correlation| 0.74-0.92), and no fixed
-   body direction repairs it: over a full-sphere sweep the best any constant
-   achieves is 6 of 10, against bench's perfectly consistent 0 of 7 raw. The
-   reason is measured — the azimuth of every watch axis from the lifter's own
-   anterior has circular consistency **0.22-0.33 on squat against 0.77-0.80 on
-   bench**, scattered around the whole circle. Within a set the wrist is stable
-   to 9-13 degrees; it is BETWEEN sets that its bearing moves.
+   **SQUAT'S SIGN IS IMPROVED AND STILL NOT SOLVED, and it is now known why.**
+   The screen normal is 0.91–0.92 aligned with the display axis on bench and
+   deadlift and only **0.39 on a back squat**, because the body vector tips
+   31–55° out of horizontal there (H44) and its horizontal projection is short
+   and unstable. A weak reference gives an unreliable sign, so a squat path may
+   still render MIRRORED. The CROWN is the same rule rather than an alternative:
+   it also scores 6 of 10 and **fails on exactly the same four captures**
+   (`squat_155x4_3`, `squat_pause_145x4_1`, `squat_ssb_110x4_1`,
+   `squat_ssb_130x4_3`). The two axes swap roles with grip — crown 0.82–0.93 on
+   a back squat where the screen normal manages 0.32–0.49, screen normal 0.95 on
+   an SSB where the crown manages 0.18–0.21 — and picking the better-aligned one
+   per capture still scores 6 of 10. See `project.SCREEN_NORMAL_SIGN`.
 
-   Five explanations are ELIMINATED and must not be re-opened: the crown
-   convention (tried, 6 of 10, rejected), camera side (owner-confirmed),
-   synchronisation (the half-rep lag that would fix the horizontal takes the
-   vertical from 2-4 cm to 51-86 cm), a mirrored clip (owner: never flipped),
-   and a stale tracker cache. See `project.anatomical_axis` and `TASKS.md`.
 9. `plot.py` — overlay reps, aligned by start point, horizontal stretched 4x.
 
 **Step 10, which is not a step:** `display.py`, the product view (H13). A layer

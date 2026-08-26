@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -265,24 +266,28 @@ def test_the_shipped_bar_angle_is_inside_the_basin_both_lifts_agreed_on():
 
 # --------------------------------------------- B4, the fore-aft SIGN (2026-08-16) --
 
-def test_the_axis_is_undirected_without_a_lift_and_directed_with_one():
-    """`lift=None` keeps the old contract; naming the lift resolves B4.
+def test_the_axis_is_DIRECTED_whether_or_not_the_lift_is_named():
+    """H52 — the direction comes from the attitude, so the lift cannot change it.
 
-    A caller who cannot name the lift must not be handed a guessed direction —
-    it would render mirrored without saying so, which `plot.py` calls worse than
-    no path at all.
+    This test used to assert the opposite: that `lift=None` returned an
+    UNDIRECTED axis and that deadlift and squat came back opposite, because
+    `FORE_AFT_SENSE` held +1 for squat and -1 for the other two. That table is
+    gone. The sign is the watch screen normal on every lift, so the same
+    attitude must give the SAME direction whatever the caller claims to be
+    holding — and a caller who cannot name the lift is no longer handed an
+    undirected axis it might render mirrored.
     """
     n = 40
     quat = _quat_from_matrix_columns([0, 0, -1], [0, 1, 0], [1, 0, 0], n)
-    undirected = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0)
+    unnamed = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0)
     deadlift = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0, lift="deadlift")
     squat = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0, lift="squat")
 
-    assert np.allclose(np.abs(deadlift), np.abs(undirected))
-    assert np.allclose(deadlift, -squat), (
-        "deadlift and squat have opposite FORE_AFT_SENSE, so the same attitude "
-        "must give opposite directions")
-    for v in (undirected, deadlift, squat):
+    assert np.allclose(deadlift, squat), (
+        "the sign is the screen normal now, so naming a different lift must "
+        "not flip it")
+    assert np.allclose(unnamed, deadlift)
+    for v in (unnamed, deadlift, squat):
         assert np.isclose(np.linalg.norm(v), 1.0)
 
 
@@ -308,15 +313,40 @@ def test_the_sign_comes_from_the_geometry_not_from_eigh():
         f"tracking the screen normal")
 
 
-def test_an_unnamed_lift_refuses_rather_than_assuming_a_direction():
-    """A lift with no recorded sense raises, and says what to do about it."""
+def test_an_UNKNOWN_lift_now_gets_a_direction_instead_of_an_exception():
+    """H52 — a new lift needs no table entry to be drawn the right way round.
+
+    This used to raise `ValueError` naming `FORE_AFT_SENSE`, because a lift with
+    no hand-set constant had no direction available. The screen normal is
+    available on any lift, so an unrecorded one gets the same treatment as a
+    recorded one. That is the practical payoff of deleting the table: adding
+    overhead press costs nothing.
+    """
     n = 30
     quat = _quat_from_matrix_columns([0, 0, -1], [0, 1, 0], [1, 0, 0], n)
-    with pytest.raises(ValueError, match="FORE_AFT_SENSE"):
-        project.anatomical_axis(quat, [(0, n)], angle_deg=0.0, lift="overhead_press")
+    got = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0,
+                                  lift="overhead_press")
+    known = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0, lift="bench")
+    assert np.isclose(np.linalg.norm(got), 1.0)
+    assert np.allclose(got, known)
 
 
-def test_fore_aft_sense_covers_every_lift_the_corpus_holds():
-    """The table and the corpus must not drift apart silently."""
-    assert set(project.FORE_AFT_SENSE) >= {"deadlift", "bench", "squat"}
-    assert all(v in (-1.0, 1.0) for v in project.FORE_AFT_SENSE.values())
+def test_the_axis_points_INTO_the_watch_screen():
+    """The rule itself, stated as a gate rather than left in a comment.
+
+    `FORE_AFT_SENSE` is gone and this is what replaced it: the returned axis
+    must oppose the world-projected OUT-of-screen direction. Measured over the
+    corpus that reproduces bench 9/9 and deadlift 10/10 bit-identically and
+    inverts all 12 squats; here it is checked directly on a known attitude, so
+    a future edit that flips the convention fails loudly instead of mirroring
+    every path in the repo.
+    """
+    n = 40
+    quat = _quat_from_matrix_columns([0, 0, -1], [0, 1, 0], [1, 0, 0], n)
+    axis = project.anatomical_axis(quat, [(0, n)], angle_deg=0.0, lift="bench")
+
+    R = Rotation.from_quat(np.asarray(quat, float), scalar_first=True)
+    out_of_screen = R.apply(np.tile([0.0, 0.0, 1.0], (n, 1)))[:, :2].mean(0)
+    assert float(np.dot(out_of_screen, axis)) < 0.0, (
+        "the axis must point INTO the screen; it is following the out-of-screen "
+        "normal, which mirrors every path")

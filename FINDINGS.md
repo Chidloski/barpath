@@ -65,7 +65,7 @@ Nine steps, one module each. `CLAUDE.md` has the mechanism; this is the verdict.
 | 5b drift tilt | `correct.fit_drift_tilt` | **ON since 2026-08-16.** Self-limiting. |
 | 6 wrist→bar offset | `correct.apply_offset` | **ON since 2026-08-06.** |
 | 7 per-rep detrend | `correct.detrend` | **ON**, order 1. Load-bearing for its per-rep INDEPENDENCE. |
-| 8 display axis | `project.py` | From ATTITUDE, via `anatomical_axis`. Angle per-lift (`BAR_ANGLE_BY_LIFT`: squat −8°, rest 23°). Sign from `FORE_AFT_SENSE` — **7 of 7 bench, 8 of 10 deadlift, 5 of 10 SQUAT, i.e. chance**. |
+| 8 display axis | `project.py` | From ATTITUDE, via `anatomical_axis`. Angle per-lift (`BAR_ANGLE_BY_LIFT`: squat −8°, rest 23°). Sign from the WATCH SCREEN NORMAL (the per-lift table is gone) — bit-identical on bench and deadlift, inverts squat, which goes **4 of 10 to 6 of 10 and is still not solved**. |
 | 9 overlay plot | `plot.py` | Horizontal stretched 4×. |
 | 10 product view | `display.py` | Not a pipeline step. A layer after 9. |
 
@@ -85,37 +85,40 @@ Horizontal is the problem, and it is a deadlift problem.
 ## What works
 
 **A per-lift display angle — and squat's SIGN still unresolved (H44).**
-Step 8 assumes fore-aft is a fixed direction in watch coordinates, and only that
-vector's HORIZONTAL projection becomes the axis — so the premise survives exactly
-as far as the vector lies flat: 4–6° off horizontal on bench, 0–5° on deadlift,
-**31–55° on squat**. A tipped vector amplifies a body-plane rotation into a
-larger screen one and makes it posture-sensitive, putting the shipped axis a
-median 62° from the video-optimal direction on squat against 12° on bench, and
-making its sign a coin toss — 5 of 10 sets against bench's 7 of 7, wrong on the
-ones the reconstruction tracks best at |correlation| 0.74–0.92.
+Step 8 assumes fore-aft is a fixed direction in watch coordinates and only that
+vector's HORIZONTAL projection becomes the axis, so the premise survives as far
+as the vector lies flat: 4–6° off horizontal on bench, 0–5° on deadlift, **31–55°
+on squat**. A tipped vector amplifies a body-plane rotation and makes it
+posture-sensitive, putting the shipped axis a median 62° from video-optimal on
+squat against 12° on bench, and making its sign a coin toss.
 
-**The LINE is a constant, just not 23°:** squat wants −8°, leave-one-CAPTURE-out
-returning −12…−4 at held-out |correlation| 0.75 against 0.62 shipped, where the
-per-set video-optimal axis reaches only 0.79. Bench and deadlift gain nothing and
-keep 23°, bit-identical. It costs `beats_null` — squat 8 of 10 → 7 of 10 while
-the median goes 3.19 → 3.05 cm, because a near-perpendicular axis projects a
-FLATTENED curve and rms rewards flatness (H37's attenuation), so the metric
-mildly preferred the wrong axis. Shipped under correctness-outranks-score.
+**The LINE is a constant, just not 23°:** squat wants −8°, LOCO returning −12…−4
+at held-out |correlation| 0.75 against 0.62 shipped, where the per-set
+video-optimal axis reaches only 0.79. Bench and deadlift keep 23°, bit-identical.
+It costs `beats_null` — squat 8 of 10 → 7 of 10 while the median goes 3.19 → 3.05
+cm, because a near-perpendicular axis projects a FLATTENED curve and rms rewards
+flatness (H37), so the metric mildly preferred the wrong axis. Shipped under
+correctness-outranks-score.
 
-**The SIGN is not a constant, and nothing wrist-derived can be one.** No fixed
-body direction exceeds 6 of 10 on squat over a full-sphere sweep, against bench's
-perfectly consistent 0 of 7 raw, which is the control. The owner's crown
-convention — the crown points where the face points — was tried and **REJECTED at
-6 of 10**; it moved which sets are mirrored, not how many. The reason it cannot
-work is the finding: the azimuth of every watch axis from the lifter's own
-anterior has circular consistency **0.22-0.33 on squat against 0.77-0.80 on
-bench** — scattered round the whole circle. Within a set the wrist holds to 9-13
-degrees, so the posture is stable; it is BETWEEN sets that its bearing moves,
-which is what a hand resting on a bar does and a hand gripping one does not.
-Also eliminated: camera side and a mirrored clip (both owner-confirmed), sync
-(the half-rep lag that lifts the horizontal to +0.61…+0.84 takes the vertical
-from 2-4 cm to 51-86 cm), and a stale tracker cache. The B4 sign gate had been
-red at 11 of 17 throughout, unread.
+**The SIGN IS THE WATCH SCREEN NORMAL (H52); the `FORE_AFT_SENSE` table is
+gone.** The axis points INTO the screen. dot(into-screen, the shipped axis)
+agrees bench 9/9, deadlift 10/10, squat 0/12 at |dot| 0.92/0.91/0.39; re-run
+either side it is bit-identical on 11/11 benches and 14/14 deadlifts and exactly
+inverted on 16/16 squats, nothing between. One rule DERIVES the two constants
+assumed and inverts the one guessed: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
+
+**It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed
+body direction beats that over a full-sphere sweep, against bench's 0 of 7 raw.
+Screen normal and crown both reach exactly 6 and fail on the SAME four captures;
+they swap roles with grip (crown 0.82-0.93 on a back squat where the screen
+normal manages 0.32-0.49, reversed on an SSB), so choosing the better-aligned
+one gains nothing. The reason is the azimuth of every watch axis from the
+lifter's anterior: circular consistency **0.22-0.33 on squat against 0.77-0.80
+on bench**. Within a set the wrist holds to 9-13 degrees; it is BETWEEN sets
+that its bearing moves. Displacement rules do better on squat (majority-positive
+8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the
+reconstruction's own output: patches, not the rule. Also eliminated: camera
+side, a mirrored clip (owner-confirmed), sync, and a stale tracker cache.
 
 **Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation
 axis is **3–25× more reproducible** than the video-identified reference it was

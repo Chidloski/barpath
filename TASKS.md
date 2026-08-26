@@ -66,6 +66,31 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
+- **THE TWO BAD SETS, DIAGNOSED PER FRAME (`analysis/96_bad_sets.png`).** Both
+  fail by MARKER STARVATION, and in both the whole-clip statistics are healthy
+  while the figure is not.
+
+  `squat_ssb_120x4_2` — `n_markers` holds at 7, decays to 5-6, then **collapses
+  to 3 for a sustained window at t = 32-38 s**, which is rep 3. Residual goes
+  1-2 px to 13 px and the frame-to-frame speed touches the 5 m/s limit. Three
+  markers cannot determine an 8-fold lattice, so the centre wanders and the path
+  teleports; the rep bottoms at 20 cm instead of 0 because the bar was lost on
+  the way down. Reps 1, 2 and 4 are genuine (73/80/75 cm). 1048 of 1742 frames
+  carry fewer than 7 markers. The frame at t = 34.5 s shows why: the rack upright
+  runs vertically beside the plate and a dark obstruction crosses the top of the
+  frame — the owner's blocked frame top.
+
+  `bench_pause_105x2` — **the water-bottle explanation is WRONG and is
+  withdrawn.** The pass at t = 12 s costs a handful of frames and the tracker
+  survives it. The clip dies at **t = 35-45 s**, where markers fall to 0-4,
+  residuals reach 16 px and speed exceeds 5 m/s; 94 rejected frames sit almost
+  entirely in that window. The frame at t = 38.5 s shows the reason: **the set is
+  over.** The bar is re-racked, the lifter is sitting up, and the plate fills the
+  frame at an oblique close angle. The two real reps (t = 24-34) track fine. So
+  the defect is that the clip contains post-set teardown and the tracker has no
+  notion of where the set ends — it invents a third rep out of the re-rack.
+
+
 - **THE 36 CACHED TRACKS ARE STALE AS OF H48 (2026-08-25) AND MUST BE
   RE-TRACKED.** `src/vtrack/` now works in PLATE UNITS, so every cached CSV was
   produced by different code. Measured on two captures: bit-identical where the

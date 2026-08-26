@@ -1103,7 +1103,7 @@ def _sign_agrees(result: dict, video, tracker, flip: bool) -> bool | None:
     The camera supplies an anatomical reference the reconstruction never sees.
     `vtrack` measures fore-aft as image-right, and for an UPRIGHT lifter
     image-right is the POSTERIOR when the camera stands on the lifter's left and
-    the ANTERIOR when it stands on their right (see `project.FORE_AFT_SENSE` for
+    the ANTERIOR when it stands on their right (see `project.SCREEN_NORMAL_SIGN` for
     the derivation). `project.anatomical_axis` returns an axis pointing anterior,
     so:
 
@@ -1115,7 +1115,7 @@ def _sign_agrees(result: dict, video, tracker, flip: bool) -> bool | None:
 
     Returns None rather than a guess when the camera side is unrecorded, and for
     BENCH — a supine lifter's horizontal axis is head-to-toe and the upright
-    derivation does not reach it, so `FORE_AFT_SENSE["bench"]` is a convention
+    derivation does not reach it, so bench's sign is a convention
     and checking it here would be circular.
     """
     try:
@@ -1421,7 +1421,7 @@ def vs_truth(result: dict, video: str | Path | dict,
         "axis_flipped": bool(flip),
         "reps_disagreeing_on_sign": int(disagreeing),
         # B4's verdict, and the only INDEPENDENT check on the fore-aft sign
-        # (2026-08-16). `project.FORE_AFT_SENSE` derives the direction from the
+        # (2026-08-16). `project.anatomical_axis` derives the direction from the
         # wrist, the grip and the attitude; this asks whether the video agrees,
         # using `camera_side` to convert the camera's image-right into an
         # anatomical direction. None when the camera side is unrecorded.

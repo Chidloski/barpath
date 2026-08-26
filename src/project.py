@@ -327,8 +327,10 @@ SCREEN_NORMAL_SIGN = -1.0  # documentation only; the orientation is inline below
 # Recorded rather than deleted, because the measurement is the useful part and
 # the idea is an obvious one to have again.
 #
-# `FORE_AFT_SENSE` above is a per-lift CONSTANT and squat is not a lift that has
-# one: it agrees with the video on **5 of 10 sets**, and is wrong on precisely
+# The per-lift CONSTANT this replaced (see `SCREEN_NORMAL_SIGN`) agreed with the
+# video on 5 of 10 squats when this was written and 4 of 10 after the corpus was
+# repaired; the screen-normal rule that replaced it manages 6 of 10. Either way
+# the constant was wrong on precisely
 # the sets the reconstruction otherwise tracks BEST, at |correlation| 0.74-0.92.
 # So the curve is good and the arrow on it is a coin toss. No fixed body
 # direction repairs that — swept over the full sphere, the best any constant
@@ -391,15 +393,18 @@ def anatomical_axis(quat: np.ndarray, bounds: list[tuple[int, int]],
 
     **THE SIGN IS RESOLVED WHEN `lift` IS GIVEN. B4 is closed (2026-08-16),
     open since 2026-07-30.** With `lift=None` this returns an undirected axis and
-    behaves as it did before, which is what a caller with an unknown lift should
-    get.
+    behaves as it did before. **That contract changed with H52**: the direction
+    now comes from the attitude on every lift, so `lift=None` returns a DIRECTED
+    axis too and an unrecorded lift no longer raises.
 
-    **THE SIGN IS RIGHT ON BENCH AND DEADLIFT AND UNRESOLVED ON SQUAT.**
-    `FORE_AFT_SENSE` is right 7 of 7 on bench and 8 of 10 on deadlift, and 5 of
-    10 on squat — chance. A squat path may therefore render MIRRORED, and no
-    fixed convention fixes it; the crown was tried and rejected. The comment
-    block above `anatomical_axis` carries the measurement and the list of
-    explanations already eliminated. Do not re-open them.
+    **THE SIGN IS RIGHT ON BENCH AND DEADLIFT AND UNRESOLVED ON SQUAT.** It is
+    the WATCH SCREEN NORMAL as of H52 (2026-08-26) — the axis points INTO the
+    screen — which reproduces bench and deadlift bit-identically and takes squat
+    from 4 of 10 to **6 of 10**. A squat path may therefore still render
+    MIRRORED. The crown is the SAME rule rather than an alternative: it also
+    scores 6 of 10 and fails on the same four captures. `SCREEN_NORMAL_SIGN`
+    carries the measurement and the list of explanations already eliminated.
+    Do not re-open them.
 
     Two things had to become true, and both are measurements rather than
     arguments. **First, the reconstruction had to agree with itself.** This
@@ -409,7 +414,8 @@ def anatomical_axis(quat: np.ndarray, bounds: list[tuple[int, int]],
     five of them inside the two captures already known bad. **Second, an
     anatomical reference had to exist that the reconstruction does not touch**,
     and `tracked.CAMERA_SIDE` plus `vtrack`'s image-right convention is one. See
-    `FORE_AFT_SENSE` for the derivation and for what is derived versus assumed.
+    `SCREEN_NORMAL_SIGN` for the derivation and for what is derived versus
+    assumed.
 
     The sign is taken from the MEAN of the world-projected body vector, not from
     the eigenvector: `numpy.linalg.eigh` fixes eigenvector signs by its own

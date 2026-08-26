@@ -63,7 +63,7 @@ from . import metrics, capture
 # because it decides which end of the bar the referee is watching.
 #
 # **This is the per-LIFT default and it stopped being the whole answer on
-# 2026-08-17 (H15).** `project.FORE_AFT_SENSE`'s derivation reads the video's
+# 2026-08-17 (H15).** `project.SCREEN_NORMAL_SIGN`'s derivation reads the video's
 # image-right through this table to get an anatomical direction, so until a
 # capture varied it, camera side was perfectly confounded with the lift and B4's
 # whole chain was untestable. TASKS.md asked for a capture that varies it and

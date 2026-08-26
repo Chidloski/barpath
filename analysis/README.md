@@ -3405,3 +3405,26 @@ DIRECTION is an open problem, recorded in `TASKS.md` rather than tuned away.
 (`52_deadlift_excursion_origin.png`) is on disk and has no entry in this
 file** — it predates G1 and is not G1's to caption, but it is doc debt and
 somebody should.*
+
+
+## 95 — the fore-aft sign is the watch screen normal (H52)
+
+`analysis/95_fore_aft_sign.png`. Left: |dot| of the watch screen normal and of
+the crown with the shipped display axis, per lift. The two axes SWAP ROLES with
+grip — the screen normal is 0.91-0.92 on bench and deadlift and 0.95 on an SSB
+squat, while the crown is ~0 on bench and deadlift and 0.82-0.93 on a BACK
+squat. Neither is strong on a back squat, which is why squat's sign is the one
+that will not settle. Right: the rule agrees with the axis the pipeline already
+shipped on 9 of 9 benches and 10 of 10 deadlifts and 0 of 12 squats, so it
+DERIVES the two hand-set constants and inverts the third. Re-running every
+capture either side gives 11/11 and 14/14 bit-identical and 16/16 exactly
+flipped, with nothing in between.
+
+## 96 — the two sets that still fail (H52)
+
+`analysis/96_bad_sets.png`. Height, marker count, residual and frame-to-frame
+speed against time for `squat_ssb_120x4_2` and `bench_pause_105x2`, with
+rejected frames marked. Both fail by marker starvation and both look healthy in
+summary. Read it beside the TASKS.md entry: the squat loses rep 3 to a
+sustained 3-marker window, and the bench does not fail on the water bottle at
+all — it fails after the set is over, tracking a re-racked bar.

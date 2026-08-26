@@ -84,6 +84,8 @@ def find_video(path: str | Path, video_dir: str | Path | None = None) -> Path | 
     the failure would arrive as a tracking error rather than as the pairing
     mistake it is. Explicit `video_dir` still wins, for tests and for one-offs.
     """
+    from . import tracked
+
     path = Path(path)
     if video_dir:
         root = Path(video_dir)
@@ -94,8 +96,21 @@ def find_video(path: str | Path, video_dir: str | Path | None = None) -> Path | 
         root = dataset / "video"
     if not root.is_dir():
         return None
-    hits = sorted((v for v in root.glob("*.mov") if path.stem.startswith(v.stem)),
-                  key=lambda v: len(v.stem), reverse=True)
+    # A CAMERA-SIDE SUFFIX still pairs (H52, 2026-08-26). The owner's convention
+    # appends a bare `l` or `r` to the VIDEO stem when a clip is filmed from the
+    # unusual side — `squat_145x4_2_20260817_l.mov` — and the CSV carries no such
+    # token, so the prefix test below fails on exactly the clips the convention
+    # was introduced to make legible. It returned None, and this function
+    # returning None is silent by design, so that capture refereed nothing and
+    # said nothing about it. Strip the token before comparing.
+    def _pair_stem(v):
+        stem = v.stem
+        head, _, last = stem.rpartition("_")
+        return head if head and last in tracked.CAMERA_SIDE_TOKENS else stem
+
+    hits = sorted((v for v in root.glob("*.mov")
+                   if path.stem.startswith(_pair_stem(v))),
+                  key=lambda v: len(_pair_stem(v)), reverse=True)
     return hits[0] if hits else None
 
 
@@ -126,15 +141,15 @@ def run(path: str | Path, wrist_offset: np.ndarray | str | None = "auto",
       residual and whose score is untrustworthy either way.
     * **the axis is DIRECTED as of 2026-08-16 (B4), by one of TWO routes as of
       2026-08-24 (H44), and `axis_sense_source` says which.**
-      `project.FORE_AFT_SENSE` turns the line into a direction from the wrist,
-      the grip and the attitude; it is right 7 of 7 on bench and 8 of 10 on
-      deadlift but only 5 of 10 on SQUAT, where no fixed convention works — the
-      crown was tried and rejected at 6 of 10. `vs_truth`
-      reports `sign_agrees_with_geometry`, checked against the video through
-      `tracked.CAMERA_SIDE`. **That check held on 12 of 13 when this line was
-      written and reads 12 of 17 now** — the corpus grew, the gate went red, and
-      nobody looked until the owner saw the mirroring by eye. Squat's fore-aft
-      DIRECTION is an open problem; see `project.CROWN_BODY` and `TASKS.md`.
+      `project.anatomical_axis` turns the line into a direction, and as of H52
+      (2026-08-26) it does so from the WATCH SCREEN NORMAL alone — the per-lift
+      `FORE_AFT_SENSE` table is gone, because two of its three entries were this
+      rule already. Bench and deadlift are bit-identical either side; every
+      squat inverts. `vs_truth` reports `sign_agrees_with_geometry`, checked
+      against the video through `tracked.CAMERA_SIDE`, and that reads **12 of
+      18**, with squat itself at 6 of 10 against 4 of 10 before. Squat's
+      fore-aft DIRECTION is still an open problem — see
+      `project.SCREEN_NORMAL_SIGN` and `TASKS.md`.
     * **nothing crosses `beats_null` on deadlift yet, 0 of 6.** `160x6_2` at 1.72
       against a 1.54 null is close where it was 4.40, but no deadlift is yet
       demonstrably better than drawing a straight vertical line.
