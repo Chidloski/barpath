@@ -85,40 +85,36 @@ Horizontal is the problem, and it is a deadlift problem.
 ## What works
 
 **A per-lift display angle — and squat's SIGN still unresolved (H44).**
-Step 8 assumes fore-aft is a fixed direction in watch coordinates and only that
-vector's HORIZONTAL projection becomes the axis, so the premise survives as far
-as the vector lies flat: 4–6° off horizontal on bench, 0–5° on deadlift, **31–55°
-on squat**. A tipped vector amplifies a body-plane rotation and makes it
-posture-sensitive, putting the shipped axis a median 62° from video-optimal on
-squat against 12° on bench, and making its sign a coin toss.
+Step 8 assumes fore-aft is a fixed direction in watch coordinates and only that vector's
+HORIZONTAL projection becomes the axis, so the premise survives as far as the vector lies
+flat: 4–6° off horizontal on bench, 0–5° on deadlift, **31–55° on squat**. A tipped vector
+amplifies a body-plane rotation and makes it posture-sensitive, putting the shipped axis a
+median 62° from video-optimal on squat against 12° on bench, and making its sign a coin toss.
 
-**The LINE is a constant, just not 23°:** squat wants −8°, LOCO returning −12…−4
-at held-out |correlation| 0.75 against 0.62 shipped, where the per-set
-video-optimal axis reaches only 0.79. Bench and deadlift keep 23°, bit-identical.
-It costs `beats_null` — squat 8 of 10 → 7 of 10 while the median goes 3.19 → 3.05
-cm, because a near-perpendicular axis projects a FLATTENED curve and rms rewards
-flatness (H37), so the metric mildly preferred the wrong axis. Shipped under
-correctness-outranks-score.
+**The LINE is a constant, just not 23°:** squat wants −8°, LOCO returning −12…−4 at held-out
+|correlation| 0.75 against 0.62 shipped, where the per-set video-optimal axis reaches only
+0.79. Bench and deadlift keep 23°, bit-identical. It costs `beats_null` — squat 8 of 10 → 7 of
+10 while the median goes 3.19 → 3.05 cm, because a near-perpendicular axis projects a
+FLATTENED curve and rms rewards flatness (H37), so the metric mildly preferred the wrong axis.
+Shipped under correctness-outranks-score.
 
-**The SIGN IS THE WATCH SCREEN NORMAL (H52); the `FORE_AFT_SENSE` table is
-gone.** The axis points INTO the screen. dot(into-screen, the shipped axis)
-agrees bench 9/9, deadlift 10/10, squat 0/12 at |dot| 0.92/0.91/0.39; re-run
-either side it is bit-identical on 11/11 benches and 14/14 deadlifts and exactly
-inverted on 16/16 squats. One rule DERIVES the two assumed constants and inverts
-the guessed one: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
+**The SIGN IS THE WATCH SCREEN NORMAL (H52); the `FORE_AFT_SENSE` table is gone.** The axis
+points INTO the screen. dot(into-screen, the shipped axis) agrees bench 9/9, deadlift 10/10,
+squat 0/12 at |dot| 0.92/0.91/0.39; re-run either side it is bit-identical on 11/11 benches
+and 14/14 deadlifts and exactly inverted on 16/16 squats. One rule DERIVES the two assumed
+constants and inverts the guessed one: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
 
-**It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed
-body direction beats that over a full-sphere sweep, against bench's 0 of 7 raw.
-Scored NON-CIRCULARLY (build the axis from the candidate, then score it against the
-video) the crown is the better sign reference on a BACK squat — 6/8 vs the screen
-normal's 5/8, |corr| 0.755 vs 0.743 — and useless on a deadlift (0.063); on SSB both are
-0/3, so the crown REVERSES with grip, and a per-variant marker is justified but not
-shipped on n=3. The underlying reason is the azimuth of every watch axis from the
-lifter's anterior: circular consistency **0.22-0.33 on squat against 0.77-0.80 on
-bench**, moving BETWEEN sets. Displacement rules do better on squat (majority-positive
-8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the reconstruction's own
-output: patches. Also eliminated: camera side, a mirrored clip, sync, a stale cache, and
-marker locality (H53 — 34,326 of 72,087 slot choices changed, no summary moved).
+**It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed body direction
+beats that over a full-sphere sweep, against bench's 0 of 7 raw. Scored NON-CIRCULARLY (build
+the axis from the candidate, then score it against the video) the crown is the better sign
+reference on a BACK squat — 6/8 vs the screen normal's 5/8, |corr| 0.755 vs 0.743 — and
+useless on a deadlift (0.063); on SSB both are 0/3, so the crown REVERSES with grip, and a
+per-variant marker is justified but not shipped on n=3. The underlying reason is the azimuth
+of every watch axis from the lifter's anterior: circular consistency **0.22-0.33 on squat
+against 0.77-0.80 on bench**, moving BETWEEN sets. Displacement rules do better on squat
+(majority-positive 8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the
+reconstruction's own output: patches. Also eliminated: camera side, a mirrored clip, sync, a
+stale cache, and marker locality (H53).
 
 **Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation
 axis is **3–25× more reproducible** than the video-identified reference it was
@@ -204,19 +200,17 @@ it is why no estimator for a constant was ever going to pay off.
 localised to the floor landing alone and a splice does fix it — and still loses,
 because the linear detrend cannot absorb a localised correction.
 
-**A per-set tilt correction from the pull anchors.** Built and measured: 2.78 →
-5.01 cm, `beats_null` 0.68 → 0.33. **The mechanism is right and the ESTIMATOR is
-what fails** (2026-08-23): compared against the acceleration the position error
-actually implies, the pull-anchor estimate is too large on **9 of 9 deadlifts,
-by a median of 4.6× and a range of 1.8–23.8×**. Applying a real effect at four
-times its size is how a correct mechanism produces that regression. Its
-direction is right — same sign on every capture, Spearman +0.32 — but n = 9 at
-p = 0.41, so there are not enough deadlift sets to fit the gain without fitting
-noise. The granularity is also right: the implied acceleration is stable within
-a set (sd/|mean| 0.34–0.60, under 1.0 on 22 of 24 sets) and its set mean is
-negative on 22 of 24, which is P6's sign result reproduced from position rather
-than from acceleration. What is missing is a better estimator, not a better
-correction.
+**A per-set tilt correction from the pull anchors.** Built and measured: 2.78 → 5.01 cm,
+`beats_null` 0.68 → 0.33. **The mechanism is right and the ESTIMATOR is what fails**
+(2026-08-23): compared against the acceleration the position error actually implies, the pull-
+anchor estimate is too large on **9 of 9 deadlifts, by a median of 4.6× and a range of
+1.8–23.8×**. Applying a real effect at four times its size is how a correct mechanism produces
+that regression. Its direction is right — same sign on every capture, Spearman +0.32 — but n = 9
+at p = 0.41, so there are not enough deadlift sets to fit the gain without fitting noise. The
+granularity is also right: the implied acceleration is stable within a set (sd/|mean| 0.34–0.60,
+under 1.0 on 22 of 24 sets) and its set mean is negative on 22 of 24, which is P6's sign result
+reproduced from position rather than from acceleration. What is missing is a better estimator,
+not a better correction.
 
 **Applying the ZUPT velocity correction to all three axes.** It damaged the
 vertical. The horizontal ceiling it reaches is `beats_null` 0.77, and it cannot
@@ -426,20 +420,18 @@ by definition; and the opening hold, right size and uncorrelated per capture.
 A mid-rep pause would have supplied it and **is ruled out — the capture must
 never affect the set.***
 
-**Correcting the per-rep non-closure (B3).** Reps genuinely do NOT start and
-end in the same place — median horizontal miss **1.61 cm over 111 refereed
-reps**, only 33% inside the 1 cm spec, 19–28% of the rep's own fore-aft
-excursion. Step 7 forces that to zero, and the forced ramp injects ~0.9 cm rms,
-about half the typical 2.4 cm error. All of which sounds like a fix waiting to
-happen, and it is not: **an oracle told the true non-closure exactly gains
-+0.15 cm on bench, +0.33 on deadlift and LOSES 0.61 on squat — −0.18 cm
-corpus-wide, better on exactly 50% of reps.** The endpoint is not where the
-error lives; correcting it pivots the curve about its start and leaves the
-middle, which is where P3 puts the error, untouched. Two further facts close the
-route: 97–100% of what step 7 removes is integration drift (median 50–454 cm of
-it against 1.4–1.8 cm of real motion), so the detrend must stay; and the
-reconstruction's own non-closure carries no information about the true one
-(r = −0.13 to +0.08), so no estimator can be built from it. `analysis/83`.
+**Correcting the per-rep non-closure (B3).** Reps genuinely do NOT start and end in the same
+place — median horizontal miss **1.61 cm over 111 refereed reps**, only 33% inside the 1 cm
+spec, 19–28% of the rep's own fore-aft excursion. Step 7 forces that to zero, and the forced
+ramp injects ~0.9 cm rms, about half the typical 2.4 cm error. All of which sounds like a fix
+waiting to happen, and it is not: **an oracle told the true non-closure exactly gains +0.15 cm
+on bench, +0.33 on deadlift and LOSES 0.61 on squat — −0.18 cm corpus-wide, better on exactly
+50% of reps.** The endpoint is not where the error lives; correcting it pivots the curve about
+its start and leaves the middle, which is where P3 puts the error, untouched. Two further facts
+close the route: 97–100% of what step 7 removes is integration drift (median 50–454 cm of it
+against 1.4–1.8 cm of real motion), so the detrend must stay; and the reconstruction's own non-
+closure carries no information about the true one (r = −0.13 to +0.08), so no estimator can be
+built from it. `analysis/83`.
 
 **Smoothing, as a way to improve accuracy.** 2.07 cm median horizontal error
 against the video, unmoved by any method at any level. This is P3 restated from
@@ -659,15 +651,22 @@ run `vtrack.validate`, so its per-capture warnings do not fire. Use
 under `src/vtrack/` — a cached path is only valid for the tracker code that
 produced it.
 
-**Every length in the detector is in FRAME units, not pixels.** `detect.REF_H_PX`
-is 640 and each scale is multiplied by `h / 640`, so the same sticker gets the
-same treatment at any resolution. H48 had converted the *geometry* and left the
-*detector* behind, and that gap is the whole of the 720p failure: a size-7
-top-hat does not respond to a blob twice the size, so it found **1 of 8**
-stickers where size 13–15 find 10 across all 8 octants, and the seed fit its
-lattice to rack clutter 85 px off the hub. Four hypotheses about ring selection,
-tolerances and merit came to nothing because the stickers were never in the
-candidate set. Verified a bit-identical no-op on the 360×640 clips.
+**Every length in the detector is in FRAME units, not pixels.** `detect.REF_H_PX` is 640 and
+each scale is multiplied by `h / 640`, so the same sticker gets the same treatment at any
+resolution. H48 converted the *geometry* and left the *detector* behind, which is the whole of
+the 720p failure: a size-7 top-hat does not respond to a blob twice the size, so it found **1
+of 8** stickers where size 13–15 find 10 across all 8 octants, and the seed fit its lattice to
+rack clutter 85 px off the hub. Four hypotheses about ring selection, tolerances and merit
+came to nothing because the stickers were never in the candidate set. A bit-identical no-op on
+360×640.
+
+**A CLIP THAT FALLS OUT OF THE 8-FOLD MODEL IS TRACKED BY A MUCH WEAKER ONE, and nothing says
+so.** The lattice is accepted only when screening reports `slots >= 7`, so a plate showing 7
+of 8 screens at 6 and drops to the symmetry-free model, where a circle through three points
+fits EXACTLY and only the 0.75-1.33x `r_lock` guard bounds the radius. On `squat_ssb_120x4_2`
+it inflates 127 -> 155 px and walks the annulus off the ring. Both clips with a bad rep are in
+this state, both at 100% coverage. Decide the layout on `symmetry8`, not a slot count; not
+implemented.
 
 **Known limits.** No per-frame perspective scale: one scale for the whole clip,
 because the centre comes from a lattice fit at a held radius, so apparent size is

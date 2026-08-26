@@ -66,6 +66,44 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
+- **BOTH BAD CLIPS FELL OUT OF THE 8-FOLD LATTICE AND ARE TRACKED BY THE
+  3-STICKER FALLBACK. That is the whole failure (H53).**
+
+    | clip | layout | screening slots | coverage |
+    |---|---|---|---|
+    | `squat_ssb_120x4_2` | **3-sticker** | 6.0 | 1.000 |
+    | `bench_pause_105x2` | **3-sticker** | 5.0 | 0.960 |
+    | `squat_ssb_110x4_1` | 8-sticker | 8.0 | 1.000 |
+    | `squat_155x4_3` | 8-sticker | 7.0 | 1.000 |
+
+  `track_clip` accepts the 8-fold model only when the screening pass reports
+  `slots >= 7`. `squat_ssb_120x4_2` reports **6.0** — one short — and is handed
+  to the symmetry-free model, which is strictly weaker on a plate that really
+  does carry eight evenly spaced stickers.
+
+  **Everything previously blamed on occlusion follows from that.** The 3-slot
+  frames are not three lattice slots: they are `np.arange(3)` from the
+  non-lattice branch. With three points a free circle fits EXACTLY, so the
+  radius is determined by noise and only the 0.75-1.33 x `r_lock` guard bounds
+  it — measured, it inflates 127 -> 155 px (1.22x, inside the guard) across
+  rep 3, which walks the annulus off the sticker ring and produces the
+  scribble. The lattice path would have refused those frames outright, since
+  `_fit_centre_lattice` needs `LATTICE_MIN_PTS = 4`.
+
+  **The owner told us this would happen, on 2026-08-25:** *"for two of the ssb
+  squats sometimes only 7 of the 8 markers on the circumference are visible"*.
+  A plate showing 7 of 8, screened at `n_starts=2` — which `track_clip`'s own
+  comment says "under-reports coverage badly" — lands at 6 and misses the gate.
+
+  **The fix is not to lower the gate**, which exists because the 2026-08-03
+  benches carry a genuine THREE-sticker plate with no 8-fold lattice at all. It
+  is to decide the layout on EVEN SPACING rather than on a slot count:
+  `geom.symmetry8` already separates a real 8-fold constellation from clutter
+  at 0.95 against 0.17-0.72, and it does not care how many slots are filled
+  right now. NOT IMPLEMENTED — it changes which model every clip in the corpus
+  is tracked with, so it needs a corpus-wide before/after, not a spot fix.
+
+
 - **MARKER LOCALITY WAS BUILT AND REJECTED: it moves nothing (H53).** The owner
   asked for it — *"once you have a plate found in the next frames prioritise the
   search close to the pixel locations of the markers you have"* — against a
@@ -91,19 +129,14 @@ the last entry in `KNOWN_ROM_FAILURES`.
   redundant with a robustness mechanism the tracker already has, which is the
   finding worth keeping.
 
-  **And it could not have fixed rep 3 anyway, because that failure is
-  STARVATION, not mis-assignment.** `n_markers` collapses to 3 for a sustained
-  window; the slots are EMPTY, and no rule about which candidate fills a slot
-  can create a candidate. Looking at the frames says why: at t = 33 s, the top
-  of the rep, the plate is cut by the dark foreground bar across the top of
-  frame; at t = 36 s, the bottom, the rack upright crosses its right side. Both
-  are rig occlusion. The reflective sticker the owner saw is real, but it is not
-  what is binding here — a far detection does not even reach the slot dedup,
-  since `_gather` rejects it at the annulus first.
-
-  **What would actually help** is admitting more real markers under occlusion,
-  not choosing better among the ones already admitted: the frames where this
-  fails have 3 visible stickers and `LATTICE_MIN_PTS` is 4.
+  **And it could not have fixed rep 3 anyway — but the reason is NOT the one
+  first recorded here, and the owner's objection is what found it.** This entry
+  said the failure was occlusion starving the frame of markers. The owner:
+  *"the black bar only occludes one of the markers, thus 7 should still be
+  available"*. They are right, and measured they are right — brute-forcing the
+  ring at the locked radius finds **8, 9 and 10 detections** on the true sticker
+  circle in the very frames the tracker reports 3. The markers are visible and
+  DETECTED throughout. Occlusion is withdrawn.
 
 
 - **THE TWO BAD SETS, DIAGNOSED PER FRAME (`analysis/96_bad_sets.png`).** Both
