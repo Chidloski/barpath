@@ -285,7 +285,43 @@ BAR_ANGLE_BY_LIFT = {"squat": -8.0}
 # (2026-08-16); if that changes, this table changes with it. Filming a lift from
 # the OTHER side is the cheap experiment that would test the whole chain: every
 # sign here should invert and `sign_agrees_with_geometry` should stay true.
-FORE_AFT_SENSE = {"deadlift": -1.0, "squat": +1.0, "bench": -1.0}
+# THE PER-LIFT SENSE TABLE IS GONE (H52, 2026-08-26). It WAS this rule.
+#
+# `FORE_AFT_SENSE = {"deadlift": -1.0, "squat": +1.0, "bench": -1.0}` was three
+# hand-set constants with three separate derivations. Two of them were not
+# conventions at all: they are what the WATCH SCREEN NORMAL already said. The
+# owner named the rule — *"the vector pointing out of the screen of the watch is
+# heavily correlated with the left direction on the fore-aft"* — so the display
+# axis points INTO the screen.
+#
+# Measured over the corpus as dot(into-screen, the axis this function shipped):
+#
+#     bench      9/9   agree   |dot| median 0.92
+#     deadlift  10/10  agree   |dot| median 0.91
+#     squat      0/12  agree   |dot| median 0.39
+#
+# Re-running every capture either side, the new axis is **bit-identical on
+# 11 of 11 benches and 14 of 14 deadlifts and exactly inverted on 16 of 16
+# squats** — nothing lands in between. So the rule DERIVES the two constants
+# that were assumed, and inverts the one that was guessed. Against the
+# camera-side reference in `metrics._sign_agrees`, which the reconstruction
+# never sees, that takes squat from **4 of 10 to 6 of 10**.
+#
+# **SQUAT IS IMPROVED AND STILL NOT SOLVED, and |dot| says why.** The screen
+# normal is 0.91-0.92 aligned with the display axis on bench and deadlift and
+# only 0.39 on squat, because a back squat holds the wrist where the body
+# vector tips 31-55 degrees out of horizontal (H44), leaving a short and
+# unstable horizontal projection. A weak reference gives an unreliable sign.
+#
+# THE CROWN IS THE SAME RULE HERE, NOT AN ALTERNATIVE TO IT. Scored the same
+# way the crown also gets 6 of 10 on squat and **fails on exactly the same four
+# captures** — `squat_155x4_3`, `squat_pause_145x4_1`, `squat_ssb_110x4_1` and
+# `squat_ssb_130x4_3`. The two axes swap roles with grip, which is the physics
+# working rather than a coincidence: |dot| with the display axis is 0.82-0.93
+# for the crown on a BACK squat where the screen normal manages 0.32-0.49, and
+# 0.95 for the screen normal on an SSB where the crown manages 0.18-0.21.
+# Picking whichever is better aligned, per capture, still scores 6 of 10.
+SCREEN_NORMAL_SIGN = -1.0  # documentation only; the orientation is inline below
 
 # THE CROWN WAS TRIED AS SQUAT'S SIGN AND REJECTED (H44/H47, 2026-08-25).
 # Recorded rather than deleted, because the measurement is the useful part and
@@ -422,23 +458,21 @@ def anatomical_axis(quat: np.ndarray, bounds: list[tuple[int, int]],
     eigenvalues, eigenvectors = np.linalg.eigh(world.T @ world / len(world))
     axis = eigenvectors[:, -1]
 
-    # ...then ORIENT it from the mean, which eigh cannot supply. `world` is the
-    # fore-aft direction in watch coordinates rotated out to the world, so its
-    # mean already points somewhere anatomically meaningful; the eigenvector
-    # only supplies a well-conditioned line for it to snap to.
+    # ...then ORIENT it INTO THE SCREEN, which eigh cannot supply. `world` is
+    # the fore-aft direction in watch coordinates rotated out to the world, so
+    # its mean points OUT of the watch face; the eigenvector supplies a
+    # well-conditioned line and the screen normal supplies the arrow on it.
+    # See `SCREEN_NORMAL_SIGN` above for the measurement that put it this way
+    # round, and for what it replaced.
+    #
+    # `lift` no longer affects the SIGN at all — it is read only for
+    # `BAR_ANGLE_BY_LIFT` above. That is the point of the change: the direction
+    # is now derived from the attitude on every lift, so a caller that does not
+    # know the lift still gets a DIRECTED axis rather than an undirected one.
     mean = world.mean(axis=0)
-    if float(mean @ axis) < 0.0:
+    if float(mean @ axis) > 0.0:
         axis = -axis
-
-    if lift is None:
-        return axis
-    try:
-        return FORE_AFT_SENSE[lift] * axis
-    except KeyError:
-        raise ValueError(
-            f"no fore-aft sense recorded for lift {lift!r}; add it to "
-            f"FORE_AFT_SENSE with its derivation, or pass lift=None to get an "
-            f"undirected axis") from None
+    return axis
 
 
 def principal_axis(paths: list[np.ndarray]):
