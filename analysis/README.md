@@ -2833,7 +2833,7 @@ error source since C31 without anyone sizing it — but a correction fitted to a
 residual that shrinks every time the model improves would be putting the
 model's own error into the bar path.
 
-**What would change it**, cheapest first: the footage is 360x640, so 1080p cuts
+**What would change it**, cheapest first: most of the footage is 360x640, so 1080p cuts
 every figure by ~3x and puts the bound at 0.4-0.6 cm; marking the FAR plate,
 currently bare, turns a 0.185-0.375 m tilt baseline into 1.73 m and makes the
 lever ratio less than one; a checkerboard calibration replaces the fitted

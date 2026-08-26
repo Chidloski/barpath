@@ -316,6 +316,15 @@ capture, and render a review figure. Then LOOK at the figure.** `src/tracked.py`
 the CORPUS `data_v2/`, not a tracker. The CSVs are committed, so a clip is
 tracked once for the life of the repo.
 
+**Every length in `detect.py` is in FRAME units, not pixels (H50, 2026-08-26).**
+`REF_H_PX` is 640 and each scale is multiplied by `h / 640`, so the same sticker
+gets the same treatment at any resolution. H48 had converted the geometry and
+left the detector behind, which is the whole of the 720p failure: a size-7
+top-hat found 1 of 8 stickers on the 720x1280 captures and the seed locked onto
+rack clutter 85 px off the hub. Bit-identical on every 360x640 capture, so no
+committed figure moves. **The corpus is mixed resolution now** — 30 clips at
+360x640 and 6 at 720x1280 — so never hard-code a pixel length in this package.
+
 **The figures are NOT committed, as of 2026-08-23 — `analysis/tracking/` is
 gitignored.** They regenerate from the cached CSVs in seconds and nothing reads
 them back, so committing them cost forty PNGs of churn on every tracker change

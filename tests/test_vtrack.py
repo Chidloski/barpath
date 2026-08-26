@@ -459,3 +459,137 @@ def test_the_speed_gate_catches_what_the_travel_gate_cannot():
     dt = np.diff(c["t"])
     vz = np.abs(np.diff(c["height"])) / dt
     assert np.nanmax(vz) < C.V_MAX_MS
+
+
+# --- the detector's scale contract (H50) ---------------------------------
+
+_REF_CLIP = VIDEO / "squat_155x4_3_20260817.mov"
+
+
+def _some_frames(clip, n=6, stride=20):
+    """A few real frames, without decoding the whole clip."""
+    from src.vtrack.detect import frames_rgb
+
+    out = []
+    for chunk in frames_rgb(clip):
+        out.extend(chunk[::stride])
+        if len(out) >= n:
+            break
+    return out[:n]
+
+
+@pytest.mark.skipif(not _REF_CLIP.exists(), reason="data_v2 footage not present")
+def test_the_reference_height_detector_is_the_shipped_one():
+    """The scaling must be a NO-OP on every capture measured before it.
+
+    The corpus is 30 clips at 360x640 and 6 at 720x1280, so `REF_H_PX = 640`
+    makes `scale` exactly 1.0 for everything already tracked. If this fails,
+    every cached path and every corpus median silently moved.
+    """
+    from src.vtrack import detect
+
+    frames = _some_frames(_REF_CLIP)
+    assert frames and frames[0].shape[0] == 640
+
+    for i, fr in enumerate(frames):
+        new = detect.detect_frame(fr)
+        old = detect.detect_frame(fr, size=7, merge_px=3.0)
+        assert new.shape == old.shape, f"frame {i}: {new.shape} vs {old.shape}"
+        if len(new):
+            assert np.array_equal(new, old), f"frame {i} is not bit-identical"
+
+
+@pytest.mark.skipif(not _REF_CLIP.exists(), reason="data_v2 footage not present")
+def test_the_detector_finds_the_same_stickers_at_twice_the_size():
+    """The gate the 720p failure would have tripped.
+
+    Doubling a real frame doubles how many pixels a sticker spans and changes
+    nothing else, so a detector in FRAME units must recover the same
+    constellation and one in raw pixels must lose it. The shipped size-7
+    top-hat found 1 of 8 stickers on the 720x1280 SSB squats; the seed then fit
+    its lattice to rack clutter and locked a circle 85 px off the hub.
+
+    Scored by EVEN SPACING — `geom.symmetry8` on the inliers of a ring of the
+    committed `circumradius_px`, maximised over the centre. The owner's point,
+    and it does the work here: a gym frame supplies co-circular clutter freely
+    and 45-degree-lattice clutter essentially never, so this locates the plate
+    to 0.8-3.3 px at both scales where octant coverage alone wanders the width
+    of the frame. It also keeps the gate self-contained — no tracking, so it
+    costs seconds rather than the two minutes a `track_clip` call would.
+
+    Deliberately NOT scored on agreement between the two detection lists. At 1x
+    roughly 72 of the 80 strict detections are clutter, while the scaled
+    detector at 2x emits only 24-32 in total because the larger sector-contrast
+    radii cull ridges much harder. List overlap is therefore ~25% even when
+    every sticker survives — it measures the clutter, which is exactly the
+    thing that should not be preserved.
+
+    Nearest-neighbour upscaling, deliberately: it adds no information the
+    detector could be credited with.
+    """
+    from src.vtrack import detect
+
+    csv = TRACKED / (_REF_CLIP.stem + ".csv")
+    if not csv.exists():
+        pytest.skip("reference clip is not tracked")
+    d = _raw(csv)
+    r_px = np.asarray(d["circumradius_px"], float)
+
+    want = [100, 200, 400, 600, 800, 1000, 1200, 1400]
+    want = [i for i in want if i < len(r_px) and np.isfinite(r_px[i])]
+    assert len(want) >= 4
+
+    frames, cur = {}, 0
+    for chunk in detect.frames_rgb(_REF_CLIP):
+        for fr in chunk:
+            if cur in want:
+                frames[cur] = fr.copy()
+            cur += 1
+        if cur > max(want):
+            break
+
+    def best_centre(pts, shape, r, scale):
+        """Centre maximising symmetry8 * inliers, at a KNOWN ring radius."""
+        step, tol = 2.0 * scale, 4.0 * scale
+        gy, gx = np.meshgrid(np.arange(0, shape[0], step),
+                             np.arange(0, shape[1], step), indexing="ij")
+        gy, gx = gy.ravel(), gx.ravel()
+        dy = pts[None, :, 0] - gy[:, None]
+        dx = pts[None, :, 1] - gx[:, None]
+        m = np.abs(np.hypot(dy, dx) - r) <= tol
+        n = m.sum(1)
+        z = np.where(m, np.exp(8j * np.arctan2(dy, dx)), 0).sum(1)
+        sym = np.abs(z) / np.maximum(n, 1)
+        merit = np.where(n >= 6, sym * n, 0.0)
+        i = int(np.argmax(merit))
+        return gy[i], gx[i], float(sym[i]), int(n[i])
+
+    rows = []
+    for i in want:
+        fr = frames[i]
+        big = np.repeat(np.repeat(fr, 2, axis=0), 2, axis=1)
+        assert big.shape[0] == 2 * fr.shape[0]
+
+        out = []
+        for scale, img in ((1.0, fr), (2.0, big)):
+            pts = detect.detect_frame(img)
+            pts = pts[pts[:, 5] == 0][:, :2]
+            out.append(best_centre(pts, img.shape, r_px[i] * scale, scale))
+        rows.append(out)
+
+    sym1 = np.array([r[0][2] for r in rows])
+    sym2 = np.array([r[1][2] for r in rows])
+    n2 = np.array([r[1][3] for r in rows])
+    # The 2x centre, expressed back in 1x pixels.
+    off = np.array([np.hypot(r[1][0] / 2.0 - r[0][0], r[1][1] / 2.0 - r[0][1])
+                    for r in rows])
+
+    assert np.median(sym1) >= 0.85, (
+        f"1x baseline is broken: even-spacing score {np.median(sym1):.2f}")
+    assert np.median(sym2) >= 0.85, (
+        f"even-spacing score falls to {np.median(sym2):.2f} at 2x against "
+        f"{np.median(sym1):.2f} at 1x; the detector is in raw pixels again")
+    assert np.median(n2) >= 6, (
+        f"only {np.median(n2):.1f} stickers on the ring at 2x")
+    assert np.median(off) <= 4.0, (
+        f"the 2x constellation sits {np.median(off):.1f} px from the 1x one")

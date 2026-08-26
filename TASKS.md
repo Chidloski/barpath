@@ -47,6 +47,18 @@ fourth discriminator separates by 10×, and on a single a spurious mutually-
 similar PAIR outvotes the real rep before the singleton rule is consulted. See
 `FINDINGS.md` P1 and `analysis/82`.
 
+**`test_every_clip_that_can_be_tracked_has_a_cached_csv` is RED for
+`deadlift_180x3_20260825`, and the two tracker gates are in genuine conflict on
+it.** It tracks 3/3 reps at 55.6 cm — correct, and a huge improvement on the
+15.1 cm of clutter it read before the scale fix — but `condition.condemned`
+flags 17 frames (2.4%) implying motion faster than free fall, the lockout streak
+its review figure shows. Caching it would turn
+`test_nothing_in_the_corpus_is_condemned` red instead, and a cached read never
+re-runs `validate`, so the D2 hazard applies. **Left uncached and left RED
+rather than added to that test's `allowed` set**, per the F1 precedent above:
+the conflict is the finding. Resolving it means fixing the lockout instability,
+not choosing which gate to silence.
+
 **`deadlift_170x4_3_20260808` rep 4 spans 67.5 cm against a 40–61 band** while
 counting 4/4 — extent wrong without a miscount. It is a reconstruction defect
 surfacing in a segmentation gate, the mechanism is not established, and it is
@@ -63,89 +75,67 @@ the last entry in `KNOWN_ROM_FAILURES`.
   the referee's own ~3 cm lockout wander, so no conclusion moves — but the CSVs
   are stale by the repo's own rule and nothing was committed.
 
-- **H48 DID NOT FIX 720p, AND IT MADE THE FAILURE SILENT.** Withdrawn on
-  2026-08-26 after LOOKING at the review figures, which is the step that was
-  skipped. Every claim below had been made from summary statistics alone.
+- **720p IS FIXED: THE DETECTOR WAS IN RAW PIXELS.** H48 converted the
+  GEOMETRY to plate units and left the DETECTOR behind — `size=7`,
+  `merge_px=3.0`, `r_in/r_out=2.0/5.5`, subpixel `r=2`, all calibrated on
+  h=640. A sticker spans twice the pixels at 720x1280 and a size-7 white
+  top-hat does not respond to it. Measured on `squat_ssb_110x4_1` frame 784,
+  on the TRUE sticker ring about the TRUE centre:
 
-  After the corpus re-track, all six 720p clips pass more gates than before and
-  **every one of their paths is nonsense**:
+    | kernel | detections on the ring | octants |
+    |---|---|---|
+    | 7 (shipped) | **1** | 1 |
+    | 11 | 8 | 7 |
+    | 13-15 | 10 | 8 |
 
-    | clip | cov | travel | reps | gates | the path |
-    |---|---|---|---|---|---|
-    | `bench_pause_105x2` | 97.9% | 26.4 cm | 2/2 | PASS | flat at 20 cm, no press cycles |
-    | `deadlift_160x6` | 89.5% | 47.1 cm | 6/6 | PASS | flat at 30 cm, square jumps to 0 |
-    | `squat_ssb_120x4_2` | 99.8% | 74.1 cm | 4/4 | PASS | scribble, −50..+20 cm fore-aft |
-    | `deadlift_180x3` | 100% | 20.5 cm | 2/3 | flagged | — |
-    | `squat_ssb_110x4_1` | 87.3% | 44.9 cm | 3/4 | flagged | — |
-    | `squat_ssb_130x4_3` | 97.7% | 50.9 cm | 9/4 | flagged | — |
+  One sticker of eight, so the seed fit its lattice to rack clutter and locked
+  a 260 px circle **85 px off the hub**. That is why seven hypotheses about
+  ring selection, tolerances, merit, `LATTICE_AGREE_PX`, kernel size alone, a
+  per-resolution constant and camber all came to nothing — the stickers were
+  never in the candidate set to be chosen from. **Found by LOOKING at a zoom
+  around the verified centre**, where the stickers are plainly visible with not
+  one detection on any of them; every measurement made around the seed's own
+  centre was measuring 85 px of background.
 
-  **Three of the six now pass every check while tracking nothing.** Before H48
-  they were flagged. So the refactor converted loud failures into silent ones on
-  this footage — which is worse, and is exactly the D2 failure `tracked.review`
-  exists to prevent.
+  `detect.REF_H_PX = 640` and every length scales by `h / 640`. The corpus is
+  30 clips at 360x640 and 6 at 720x1280, so this is **bit-identical on every
+  360p capture** (gated on real frames) and doubles on the new ones. Gated both
+  ways in `tests/test_vtrack.py`; the 2x gate scores the sticker ring by
+  `geom.symmetry8` — the owner's even-spacing point — which locates the plate
+  to 0.8-3.3 px where octant coverage alone wanders the frame width.
 
-  **WITHDRAWN with it**: "occlusion robustness is already there" (that rested on
-  `bench_pause_105x2`'s coverage and travel, and its path is flat), "H48 fixes
-  the 720p vertical", and "`squat_ssb_120x4_2`'s travel is right".
+  **Result on the six 720p clips**, each figure LOOKED at:
 
-  **Also unverified**: the 360p-downscale figures used as the reference
-  throughout (47.4 cm fore-aft, 74.6 travel) were never LOOKED at either. Treat
-  them as unconfirmed until someone opens the figure.
-
-  **The six 720p tracks are deliberately NOT committed** — they are in the
-  session scratchpad, not `data_v2/tracked/`. Committing a garbage track that
-  passes gates is how it becomes permanent, because a cached read never re-runs
-  `validate`.
-
-  **What survives H48**: it is a genuine no-op on the 33 pre-existing 360p
-  captures — median per-sample shift 0.000-0.070 cm and travel unchanged to
-  0.1 cm across all of them — and the radius band WAS a real blocker, with locks
-  moving from 50-94 px to 155-260. Finding the right plate simply was not
-  sufficient to track it.
-
-- **THE SSB SQUATS ARE STILL WRONG AFTER PLATE UNITS, AND THE CAUSE IS NOT
-  KNOWN.** With H48 in place and the shipped detector:
-
-    | clip | fore-aft | travel | vs its own 360p reference |
+    | clip | reps | travel | verdict |
     |---|---|---|---|
-    | `bench_pause_105x2` | 26.9 | 26.4 | FIXED, in range |
-    | `squat_ssb_120x4_2` | 69.3 | 74.1 | travel right, fore-aft over-reads |
-    | `squat_ssb_110x4_1` | 73.4 | 44.9 | both wrong (ref 48.6 / 79.7) |
+    | `deadlift_160x6_20260825` | 6/6 | 55.7 | CLEAN — committed |
+    | `squat_ssb_110x4_1` | 4/4 | 80.7 | CLEAN — committed |
+    | `deadlift_180x3` | 3/3 | 55.6 | vertical right, **CONDEMNED** — withheld |
+    | `squat_ssb_130x4_3` | 4/4 | 74.6 | 11 over-speed frames — withheld |
+    | `squat_ssb_120x4_2` | 5/4 | 54.5 | **STILL BROKEN** — withheld |
+    | `bench_pause_105x2` | — | — | video removed mid-session, unverifiable |
 
-  A 720p BENCH is fixed by plate units and the 720p SSB SQUATS are not, so
-  resolution is not the whole discriminator.
+  **Only TWO are committed.** An earlier reading of this table called
+  `deadlift_180x3` clean on the strength of its 3/3 reps and 55.6 cm of travel;
+  `condition.condemned` disagrees — 17 frames (2.4%) imply motion faster than
+  free fall, the lockout streak visible in its figure — and the gate is right.
+  `squat_ssb_130x4_3` leaves 11 over-speed frames after conditioning. Both are
+  hugely better than the 15.1 cm and 50.9 cm of nonsense they produced before,
+  and neither is good enough to cache.
 
-  **A CAMBER / ELLIPSE EXPLANATION WAS PROPOSED HERE AND IS WITHDRAWN — the
-  owner corrected it on 2026-08-25.** The SSB's bar is straight with a cambered
-  DROP; **its sleeves are straight and parallel to a normal bar's, just lower**,
-  so the plate presents exactly as it does on any other lift and there is no
-  obliquity. The markers are also roughly evenly spaced around the circumference
-  on every plate, so `geom.symmetry8`'s prior holds. Both halves of the claim
-  were wrong, and both came from inferring the rig off video frames instead of
-  asking — the same mistake this file already records under *ask the owner about
-  physical setup*.
+  So the scale fix is established and `deadlift_180x3`'s own entry is closed by
+  it — the cause was scale blindness, not a second problem — but its remaining
+  lockout instability is a separate, still-open defect.
 
-  **What is actually established**: same clip, same assumed plate diameter, only
-  the resolution differs, and the answer differs — so it is not a scale-constant
-  error either (a wrong `PLATE_DIAMETER_M` would move the 720p and 360p tracks
-  by the SAME factor and cancel in this comparison). Four hypotheses have now
-  been tested and refuted: `LATTICE_AGREE_PX`, the detector kernel size, a
-  per-resolution constant, and the camber.
-
-  **Physical facts from the owner, 2026-08-25** — not inferred, and they close
-  two lines of enquiry. The SSB sets are **loaded identically to every other
-  squat set**, so the stickered plate, what sits outboard of it and
-  `geometry.marker_plane_m`'s assumption are all unchanged. The one difference
-  is that the SECOND set, `squat_ssb_120x4_2`, has **a portion of the top of the
-  frame blocked**. Note that does NOT line up with the failure: set 2 is the one
-  whose travel comes out RIGHT (74.1 cm), while set 1 with an unobstructed frame
-  is the one that badly under-reads (44.9 against a 79.7 reference).
-
-  **Next measurement, and stop hypothesising until it is done**: track one SSB
-  clip at both resolutions and compare FRAME BY FRAME to find where the two
-  diverge. That localises the failure in time and says what is happening at that
-  instant, instead of guessing at a mechanism and testing it at five minutes a
-  run.
+- **`squat_ssb_120x4_2_20260824` IS STILL BROKEN AFTER THE SCALE FIX.** Height
+  oscillates 5-50 cm with no squat structure, the path is a scribble of
+  teleports, and the per-rep panels are straight diagonals — the tracker is
+  jumping between two objects. It reports **coverage 95.4% and residual
+  1.39 px**, so once again every summary statistic says fine and only the
+  figure and the 5-vs-4 rep count disagree. This is the clip the owner says has
+  **a portion of the top of the frame blocked**, which is now the only
+  untested explanation left standing for it. Its CSV is written but **NOT
+  committed**, deliberately.
 
 - **`src/README.md`'s rim-layout table (~line 388) DOCUMENTS A DELETED
   TRACKER**, and it actively misleads. Its `3 stickers` / `5+ stickers` rows,
@@ -156,19 +146,22 @@ the last entry in `KNOWN_ROM_FAILURES`.
   so. `CLAUDE.md` points at `src/README.md` as the file that "covers the video
   referee in depth", so a reader has every reason to trust it.
 
-- **`deadlift_180x3_20260825` is the extreme case of the same bug** — shot close
-  AND at 720p, so its plate is ~190 px, furthest outside the band; it locks 87 px
-  of clutter and reports 15 cm of travel for a deadlift. It does NOT recover by
-  downscaling (the only one of the four that does not), so it likely has a second
-  problem on top and needs its own look once the scale fix lands.
-
 - **`bench_pause_105x2_20260824` has a person walking through frame** with a
-  water bottle at t=12 s, occluding the plate entirely, and tracks at 59.6%
-  coverage with 3 markers. The owner's position is that an occlusion this brief
-  should not break a clip. UNTOUCHED so far — some of its marker loss may be the
-  scale bug rather than the passer-by, and that cannot be separated until the
-  scale fix lands.
+  water bottle at t=12 s, occluding the plate entirely. The owner's position is
+  that an occlusion this brief should not break a clip. **Its `.mov` was removed
+  from `data_v2/video/` at ~14:30 on 2026-08-26**, so it could not be re-tracked
+  under the scale fix and its status is unknown.
 
+- **NINE `.mov` FILES WERE REMOVED FROM `data_v2/video/` at ~14:30 on
+  2026-08-26**, mid-session, by a Finder operation (the directory and its
+  `.DS_Store` carry that timestamp; Trash is empty). Nothing in `src/` or
+  `run.py` deletes files — there is no `unlink`, `rmtree`, `os.remove` or
+  `shutil.move` anywhere in either. Gone: `squat_135x4_1`, `squat_145x4_2`,
+  `squat_155x4_3`, `squat_pause_140x4_2`, `squat_pause_140x4_3`, all three
+  `squat_ssb_*` and `bench_pause_105x2`. The 41 raw IMU captures are intact and
+  `data_v2/video/*` is gitignored, so git records nothing. **Recorded, not
+  acted on** — if this was deliberate, say so; if not, they are recoverable
+  only from wherever they were moved to.
 
 - **THE SEVEN 2026-08-24/25 CAPTURES ARE TRACKED AND FIVE OF THEM ARE JUNK.**
   Their CSVs are written into `data_v2/tracked/` but **deliberately NOT
@@ -178,17 +171,19 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
   | capture | verdict |
   |---|---|
-  | `bench_90x4_20260824` | GOOD — 98.4% coverage, 32.7 cm travel, 4/4 reps |
-  | `deadlift_160x6_20260825` | GOOD — 100%, 41.4 cm, 6/6 reps |
-  | `bench_pause_105x2_20260824` | flagged — 218.7 cm travel, 59.6% coverage |
-  | `deadlift_180x3_20260825` | flagged — travel implausible, 4 reps vs 3 |
-  | `squat_ssb_110x4_1_20260824` | flagged — 3 reps vs 4 |
-  | `squat_ssb_130x4_3_20260824` | flagged — 36.1 cm travel |
-  | `squat_ssb_120x4_2_20260824` | **BAD AND SILENT** — see below |
+  | `bench_90x4_20260824` | GOOD — 98.4%, 32.7 cm, 4/4 reps (it is 360p) |
+  | `deadlift_160x6_20260825` | GOOD — 100%, 55.7 cm, 6/6 reps |
+  | `deadlift_180x3_20260825` | GOOD — 98.6%, 55.6 cm, 3/3 reps |
+  | `squat_ssb_110x4_1_20260824` | GOOD — 100%, 80.7 cm, 4/4 reps |
+  | `squat_ssb_130x4_3_20260824` | PARTIAL — vertical right, fore-aft teleports |
+  | `squat_ssb_120x4_2_20260824` | **BAD AND SILENT** — see above |
+  | `bench_pause_105x2_20260824` | unknown — video removed 2026-08-26 |
 
-  **No SSB squat tracks.** That is a loss beyond the three captures: an SSB is a
-  different grip, and grip is the live hypothesis for why squat's fore-aft sign
-  is unrecoverable, so these were the natural experiment for it.
+  **Rewritten 2026-08-26**: the five junk tracks were the raw-pixel detector,
+  not the captures. One SSB squat is clean and a second is usable vertically,
+  so the natural experiment on grip — the live hypothesis for squat's
+  unrecoverable fore-aft sign — is now partly available after all. The
+  remaining bad one is `120x4_2`, the clip with the blocked frame top.
 
 - **`vtrack.validate` does not gate FORE-AFT excursion, and one capture proves
   it should.** `squat_ssb_120x4_2` passes every check — 100% coverage, 1.58 px

@@ -656,13 +656,23 @@ run `vtrack.validate`, so its per-capture warnings do not fire. Use
 under `src/vtrack/` — a cached path is only valid for the tracker code that
 produced it.
 
+**Every length in the detector is in FRAME units, not pixels.** `detect.REF_H_PX`
+is 640 and each scale is multiplied by `h / 640`, so the same sticker gets the
+same treatment at any resolution. H48 had converted the *geometry* and left the
+*detector* behind, and that gap is the whole of the 720p failure: a size-7
+top-hat does not respond to a blob twice the size, so it found **1 of 8**
+stickers where size 13–15 find 10 across all 8 octants, and the seed fit its
+lattice to rack clutter 85 px off the hub. Four hypotheses about ring selection,
+tolerances and merit came to nothing because the stickers were never in the
+candidate set. Verified a bit-identical no-op on the 360×640 clips.
+
 **Known limits.** No per-frame perspective scale: one scale for the whole clip,
 because the centre comes from a lattice fit at a held radius, so apparent size is
 not independently measured. The predecessor applied one and measured it at
-0.6–1.4 cm on deadlift. The footage is **360×640 at 30 fps**, which is the
+0.6–1.4 cm on deadlift. Most footage is **360×640 at 30 fps**, which is the
 binding constraint on everything sub-centimetre — it is why the endcap tilt
-estimate misses spec by 2–3×, and 1080p would fix that for the cost of a capture
-setting. Bench and squat are filmed from the **right** while the watch is on the
+estimate misses spec by 2–3×. Six captures from 2026-08-24/25 are **720×1280**
+and track at that resolution natively. Bench and squat are filmed from the **right** while the watch is on the
 **left** wrist, so the referee watches the opposite end of the bar from the
 sensor; deadlift is the only lift where they agree.
 

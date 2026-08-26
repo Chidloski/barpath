@@ -684,7 +684,7 @@ rebuild's separate report safe.
 
 | module | holds |
 |---|---|
-| `detect.py` | bright compact blobs, scored on *whiteness* rather than brightness, plus a blur-tolerant second block |
+| `detect.py` | bright compact blobs, scored on *whiteness* rather than brightness, plus a blur-tolerant second block. **Every length is in FRAME units** — `REF_H_PX = 640`, each scale times `h / 640` |
 | `geom.py` | circle and lattice geometry, and the 8-fold symmetry score |
 | `seed.py` | which constellation in the clip is the plate — decided by trial-tracking, never by a per-frame score. `prefer_sticker_ring` is here |
 | `track.py` | follow it frame to frame, re-acquire when the lock is lost |
@@ -851,7 +851,8 @@ been a behaviour change and H21 was gated on moving no number. Gated by
 Evidence: `FINDINGS.md` for the verdicts, and this package's own docstrings for
 the derivations — `seed.prefer_sticker_ring` carries the concentric-ring
 tie-break with its measurements, `track._fit_centre_lattice` the half-out-of-
-frame conditioning, `detect.detect_frame` the whiteness and blur-tolerance
+frame conditioning, `detect.detect_frame` the whiteness, the frame-unit
+scaling and the blur-tolerance
 arguments. The rebuild's dated report and its frozen copy of this tracker were
 deleted on 2026-08-23; every finding in them that justified shipped code was
 already in these docstrings, which is what made the deletion safe.
