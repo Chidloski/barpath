@@ -75,10 +75,14 @@ the last entry in `KNOWN_ROM_FAILURES`.
   by the predicted displacement, so the gate covers stray rather than travel),
   and REFUSE a lone candidate that is far from it.
 
-  **Measured across six clips, no summary statistic moves** — travel, fore-aft,
-  rep count and coverage are identical on all six, with one residual going
-  1.21 -> 1.22 px. The per-frame path does move, but negligibly: median
-  0.000-0.002 cm and a worst case of 0.70 cm against a 1 cm spec.
+  **No summary statistic moves.** Each mechanism was measured separately across
+  the same six clips — prefer-nearest alone, then the veto alone — and travel,
+  fore-aft, rep count and coverage are identical on all six either way, with one
+  residual going 1.21 -> 1.22 px. The per-frame path does move, but negligibly:
+  median 0.000-0.002 cm and a worst case of 0.70 cm against a 1 cm spec. *The
+  two COMBINED were measured on one clip only, `squat_ssb_120x4_2` — the clip
+  they were built for, also unchanged — because that run was interrupted. If
+  anyone revives this, that is the gap.*
 
   Instrumented on `squat_ssb_120x4_2` the prior is far from idle — it changes
   **34,326 of 72,087 contested slot choices**. It changes the choices and not
