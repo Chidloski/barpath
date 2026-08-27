@@ -344,6 +344,15 @@ Every summary statistic said fine. `tracked.review` flags `implausible` when
 whole-clip travel falls below the lift's own `VERTICAL_ROM_M`, and the figure
 shows a path no human would mistake for a barbell.
 
+**The tracker fits a CONIC on at least five markers and refuses the frame below
+that (H54, 2026-08-27), and the symmetry-free 3-sticker model is RETIRED.** The
+old floor was three, and a circle through three points fits exactly — which is
+how `squat_ssb_120x4_2` inflated its radius 127 -> 155 px through a rep behind
+100% coverage. A second gate holds the plate's DIAMETER within 10% of the lock
+against ~5% real variation. The fallback existed for the 2026-08-03 benches and
+those are gone; every plate carries eight markers, and all 34 clips now track on
+the lattice with zero rep-count mismatches.
+
 **Two costs of reading the cache, both real.** The CSV carries per-frame arrays
 and scalars but **not** the tracker's own diagnostics, and **a cached read does
 not run `vtrack.validate`, so its per-capture warnings do not fire** — notably

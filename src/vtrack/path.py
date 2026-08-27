@@ -240,30 +240,29 @@ def track_clip(video, cache_dir=None, verbose=False, reacquire=True,
         redone.sort(key=lambda t: -t[0]["score"])
         scored = prefer_sticker_ring(redone) + list(scored[3:])
 
-    # Seven filled slots, not five or six. Every genuine 8-sticker clip tracks
-    # at a median of EIGHT once multi-start is used, while a three-sticker plate
-    # can accumulate six spurious ones from clutter near the lattice.
-    good = scored and scored[0][0]["slots"] >= 7 and scored[0][0]["coverage"] >= 0.6
-    if not good:
-        cands2 = candidates(dets, shape, lattice=False, min_slots=3)
-        if cands2:
-            sc2 = choose(
-                dets, shape, cands2,
-                lambda d, sh, c: _follow(d, sh, c, lattice=False,
-                                                   n_starts=2),
-                verbose=verbose, circle_m=circle_m,
-                rom_lo=rom_lo, rom_hi=rom_hi)
-            if sc2:
-                scored, layout = sc2, "3-sticker"
+    # THE SYMMETRY-FREE FALLBACK IS RETIRED (H54, 2026-08-27), and it was doing
+    # active harm. It existed for the 2026-08-03 benches, which carried a THREE
+    # sticker plate at 129/102/129 degrees with no 8-fold lattice to find; the
+    # owner confirms every plate now carries eight, and there is no 2026-08-03
+    # capture left in `data_v2/raw/`, `video/` or `tracked/`.
+    #
+    # The gate was `slots >= 7`, and a plate showing 7 of 8 stickers screens at
+    # SIX on the two-start pass — which `_follow`'s own comment above says
+    # "under-reports coverage badly" — so it missed by one and was handed to a
+    # model with no spacing prior at all. Both clips in the corpus with a ruined
+    # rep got there this way: `squat_ssb_120x4_2` (screened 6.0) and
+    # `bench_pause_105x2` (5.0), each reporting 100% and 96% coverage while the
+    # symmetry-free path fitted circles through three points and let the radius
+    # drift 127 -> 155 px. Losing a weak model is not a loss when the strong one
+    # applies to every plate in the corpus.
+    #
+    # If a three-sticker plate ever returns, this is the branch to restore —
+    # `git show facad8a:src/vtrack/path.py` — but restore it behind a test of
+    # the LAYOUT, `geom.symmetry8`, rather than behind a slot COUNT.
     if not scored:
         raise ValueError(f"{video.name}: no candidate constellation tracked")
 
     s, c, trk = scored[0]
-    if layout != "8-sticker":
-        trk = _follow(dets, shape, c, lattice=False, n_starts=6)
-        s = score_track(
-            trk, c["r"], m_per_px=(circle_m / 2.0) / c["r"],
-            rom_lo=rom_lo, rom_hi=rom_hi)
 
     summ = summarise(trk, fps, c["r"], circle_m)
     return {"name": video.stem, "lift": lift, "trk": trk, "summary": summ,

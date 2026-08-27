@@ -13,10 +13,9 @@ verdicts, which everybody does. The verdicts are below. **The narrative is in
 derivation of one mechanism will actually look; `git show` the commits named
 here for the full working.
 
-**Do not turn this back into a diary.** No dated task entries, no "H29 said X
-then H30 said Y". When a finding is overturned, rewrite the entry and say what
-it replaced in a sentence — the correction belongs in the verdict, not stacked
-beneath it. `tests/test_docs.py` gates the shape.
+**Do not turn this back into a diary.** No dated task entries, no "H29 said X then H30 said Y".
+When a finding is overturned, rewrite the entry and say what it replaced in a sentence — the
+correction belongs in the verdict, not stacked beneath it. `tests/test_docs.py` gates the shape.
 
 ---
 
@@ -116,23 +115,20 @@ against 0.77-0.80 on bench**, moving BETWEEN sets. Displacement rules do better 
 reconstruction's own output: patches. Also eliminated: camera side, a mirrored clip, sync, a
 stale cache, and marker locality (H53).
 
-**Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation
-axis is **3–25× more reproducible** than the video-identified reference it was
-originally scored against, so its old "41° median error" was substantially the
-referee's noise; the evidence it is also roughly right is deadlift h_rms
-4.97 → 3.85 cm, under its own null. Precise is not the same as right, and H44 is
-what that distinction eventually cost: reproducible per set, and on squat
-reproducibly perpendicular.
+**Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation axis is **3–25×
+more reproducible** than the video-identified reference it was originally scored against, so its
+old "41° median error" was substantially the referee's noise; the evidence it is also roughly
+right is deadlift h_rms 4.97 → 3.85 cm, under its own null. Precise is not the same as right, and
+H44 is what that distinction eventually cost: reproducible per set, and on squat reproducibly
+perpendicular.
 
-**The video referee, `src/vtrack/`.** Uses the owner's prior that the eight
-stickers lie on a circle at even spacing **in the search**, not only in the fit —
-8-fold rotational symmetry is the strongest thing separating a plate from rack
-holes and ceiling strips. Detection is on *whiteness*, `value × (1 − saturation)`,
-not brightness. 16 of 16 clips tracked at 0.97–1.00 coverage, 16 of 16 rep
-counts matching the label. **The strongest evidence is a replication, not a
-self-report**: per-rep video fore-aft came out 4.4–6.0 cm on all six deadlifts
-against an independent 4.3–6.2, three of them captures the earlier measurement
-never saw.
+**The video referee, `src/vtrack/`.** Uses the owner's prior that the eight stickers lie on a
+circle at even spacing **in the search**, not only in the fit — 8-fold rotational symmetry is the
+strongest thing separating a plate from rack holes and ceiling strips. Detection is on
+*whiteness*, `value × (1 − saturation)`, not brightness. 16 of 16 clips tracked at 0.97–1.00
+coverage, 16 of 16 rep counts matching the label. **The strongest evidence is a replication, not a
+self-report**: per-rep video fore-aft came out 4.4–6.0 cm on all six deadlifts against an
+independent 4.3–6.2, three of them captures the earlier measurement never saw.
 
 **The tape-measured sticker circle.** The plate diameter less 2.0 cm, by
 construction — a 2.0 cm sticker placed with its outer edge on the rim puts its
@@ -323,16 +319,14 @@ so it helps the worst captures and hurts the best — `squat_pause_140x4_1`, the
 best squat in the corpus at 1.18 cm, goes to 2.18. That is what adding noise
 looks like. Deadlift is refused outright at 0 of 9, C19's rejection reproducing.
 
-**There is no gain constant, and TWO earlier claims of one are withdrawn.** A
-harness fitted 0.58, an artefact of an intercept in that harness. A
-leave-one-capture-out figure of 1.53 was then quoted as the number to trust, and
-it is not: it came from choosing the weight by LOO on a 0–1.3 grid, and widening
-the grid to 1.5 moves it to 1.84, because the held-out median is not monotonic
-in the weight across seven captures. **The weight is not identifiable from this
-corpus** — a reason to leave it at 1 where C19 put it, not a reason to quote a
-held-out number. The sweep does establish the result is not delicate: every
-weight from 0.5 to 1.5 leaves 7 of 7 beating the null at 1.30–1.68 cm, against
-1.81 at weight 0. `analysis/90`.
+**There is no gain constant, and TWO earlier claims of one are withdrawn.** A harness fitted
+0.58, an artefact of an intercept in that harness. A leave-one-capture-out figure of 1.53 was
+then quoted as the number to trust, and it is not: it came from choosing the weight by LOO on a
+0–1.3 grid, and widening the grid to 1.5 moves it to 1.84, because the held-out median is not
+monotonic in the weight across seven captures. **The weight is not identifiable from this
+corpus** — a reason to leave it at 1 where C19 put it, not a reason to quote a held-out number.
+The sweep does establish the result is not delicate: every weight from 0.5 to 1.5 leaves 7 of 7
+beating the null at 1.30–1.68 cm, against 1.81 at weight 0. `analysis/90`.
 
 **A quadratic detrend — the constraint EXISTS on deadlift, and the gain it
 needs is unexplained.** Keeping the endpoints and adding curvature forces the
@@ -487,16 +481,14 @@ failure is less irregular than a capture that passes.
     rep scores an upright ratio of 0.63 against 8.3–23.4 for every other squat
     rep in the corpus, and that has no explanation.
 
-**`segment._readmit` fixes the first mechanism and is on the branch
-`h34-segment-readmit`, not on main.** It takes back any lobe whose upright ratio
-is at least the LOWEST the cluster already accepted — the capture sets its own
-bar, so there is no threshold — guarded to clusters of three or more, because
-with one or two members the cluster's worst member is its only member and
-re-admitting against it is how the deadlift singles acquire extra windows.
-Measured over the 24 velocity-path captures: **19/24 correct before, 21/24
-after, 32 of 34 captures bit-identical, and nothing regresses.** It fixes
-`squat_140x4_1` and `squat_pause_140x4_1`; `squat_140x4_2` is left, its cluster
-holding only two members.
+**`segment._readmit` fixes the first mechanism and is on the branch `h34-segment-readmit`, not
+on main.** It takes back any lobe whose upright ratio is at least the LOWEST the cluster already
+accepted — the capture sets its own bar, so there is no threshold — guarded to clusters of three
+or more, because with one or two members the cluster's worst member is its only member and re-
+admitting against it is how the deadlift singles acquire extra windows. Measured over the 24
+velocity-path captures: **19/24 correct before, 21/24 after, 32 of 34 captures bit-identical,
+and nothing regresses.** It fixes `squat_140x4_1` and `squat_pause_140x4_1`; `squat_140x4_2` is
+left, its cluster holding only two members.
 
 The corpus-wide alternative — cutting the sorted ratios at their largest
 multiplicative gap — reaches 22/24 and was **rejected as tuned**: its constant
@@ -563,15 +555,13 @@ g·sin θ horizontally but only g·(1−cos θ) vertically, so converting a vert
 residual with the horizontal formula needs 15.2°, not 2°. And wrong number — the
 0.035 g predates an acceleration sign fix and reads 0.0005 g after it.*
 
-**P5 — CLOSED.** Apple's residual gyro bias is both unobservable and negligible.
-What replaced it: **attitude survives a working set.** Across seven captures with
-both holds, attitude error at a still hold bounds at 0.05° opening and 0.14°
-closing, worst case 0.27°, over 39–56 s of loaded lifting — while the logged
-gyro propagated alone drifts 0.35–1.49°. Core Motion's fusion is winning,
-through the impacts rather than despite them. Read those as upper bounds and do
-**not** read the change between them as degradation. Yaw is unconstrained by
-gravity and bounded only indirectly, at 0.0–1.4° per set, which moves a point on
-a 10 cm excursion by 2.4 mm — under spec.
+**P5 — CLOSED.** Apple's residual gyro bias is both unobservable and negligible. What replaced it:
+**attitude survives a working set.** Across seven captures with both holds, attitude error at a
+still hold bounds at 0.05° opening and 0.14° closing, worst case 0.27°, over 39–56 s of loaded
+lifting — while the logged gyro propagated alone drifts 0.35–1.49°. Core Motion's fusion is
+winning, through the impacts rather than despite them. Read those as upper bounds and do **not**
+read the change between them as degradation. Yaw is unconstrained by gravity and bounded only
+indirectly, at 0.0–1.4° per set, which moves a point on a 10 cm excursion by 2.4 mm — under spec.
 
 **P6 — the floor impact. HALF the horizontal story, not all of it.**
 
@@ -660,13 +650,23 @@ rack clutter 85 px off the hub. Four hypotheses about ring selection, tolerances
 came to nothing because the stickers were never in the candidate set. A bit-identical no-op on
 360×640.
 
-**A CLIP THAT FALLS OUT OF THE 8-FOLD MODEL IS TRACKED BY A MUCH WEAKER ONE, and nothing says
-so.** The lattice is accepted only when screening reports `slots >= 7`, so a plate showing 7
-of 8 screens at 6 and drops to the symmetry-free model, where a circle through three points
-fits EXACTLY and only the 0.75-1.33x `r_lock` guard bounds the radius. On `squat_ssb_120x4_2`
-it inflates 127 -> 155 px and walks the annulus off the ring. Both clips with a bad rep are in
-this state, both at 100% coverage. Decide the layout on `symmetry8`, not a slot count; not
-implemented.
+**THE TRACKER FITS A CONIC ON AT LEAST FIVE MARKERS, AND REFUSES THE FRAME BELOW THAT (H54).** A
+conic has five degrees of freedom, and a plate seen off-axis projects to an ellipse. The old
+floor was THREE, inherited from a symmetry-free fallback, and a circle through three points fits
+EXACTLY — the radius is then set by centroid noise with nothing to contradict it, which is how
+`squat_ssb_120x4_2` inflated 127 -> 155 px through a rep behind 100% coverage. A second gate
+holds the DIAMETER within 10% of the lock, against real within-clip variation of ~5%; the old
+band was 0.75-1.33x and fell back to the previous centre instead of refusing. `_fit_ellipse`
+already existed with NO CALLERS and was BROKEN — its semi-axis formula could not return for any
+real ellipse — so wiring it in meant fixing it first.
+
+**The symmetry-free 3-sticker model is RETIRED, and it was doing active harm.** It existed
+for the 2026-08-03 benches; those are gone and every plate now carries eight markers. Its
+gate was `slots >= 7`, so a plate showing 7 of 8 screened at SIX on the two-start pass and
+was handed to a model with no spacing prior at all — that is how both clips with a ruined
+rep got there. After the change all 34 clips track on the lattice with ZERO rep-count
+mismatches, zero implausible and residuals 0.29-1.95 px, and the three previously withheld
+tracks are committed.
 
 **Known limits.** No per-frame perspective scale: one scale for the whole clip,
 because the centre comes from a lattice fit at a held radius, so apparent size is

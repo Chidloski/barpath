@@ -687,7 +687,7 @@ rebuild's separate report safe.
 | `detect.py` | bright compact blobs, scored on *whiteness* rather than brightness, plus a blur-tolerant second block. **Every length is in FRAME units** — `REF_H_PX = 640`, each scale times `h / 640` |
 | `geom.py` | circle and lattice geometry, and the 8-fold symmetry score |
 | `seed.py` | which constellation in the clip is the plate — decided by trial-tracking, never by a per-frame score. `prefer_sticker_ring` is here |
-| `track.py` | follow it frame to frame, re-acquire when the lock is lost |
+| `track.py` | follow it frame to frame, re-acquire when the lock is lost. Fits a CONIC on >=5 markers and refuses below that; the plate's diameter may not move more than `DIAMETER_TOL` from the lock |
 | `path.py` | `bar_path`, and the referee's own top-of-travel fit check |
 | `condition.py` | reject impossible frames, then smooth. ON by default |
 | `geometry.py` | where along the BAR the tracked point sits, and what bar tilt costs |

@@ -66,43 +66,36 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
-- **BOTH BAD CLIPS FELL OUT OF THE 8-FOLD LATTICE AND ARE TRACKED BY THE
-  3-STICKER FALLBACK. That is the whole failure (H53).**
+- **FIXED (H54): both bad clips are repaired, and the whole corpus now tracks
+  on the 8-fold lattice.** The owner's instruction — fit a conic on at least
+  five markers, refuse below that, and gate the diameter against drastic change
+  — plus retiring the symmetry-free fallback, which no plate in the corpus needs
+  any more.
 
-    | clip | layout | screening slots | coverage |
-    |---|---|---|---|
-    | `squat_ssb_120x4_2` | **3-sticker** | 6.0 | 1.000 |
-    | `bench_pause_105x2` | **3-sticker** | 5.0 | 0.960 |
-    | `squat_ssb_110x4_1` | 8-sticker | 8.0 | 1.000 |
-    | `squat_155x4_3` | 8-sticker | 7.0 | 1.000 |
+    | clip | was | now |
+    |---|---|---|
+    | `squat_ssb_120x4_2` | 3-sticker, rep 3 a scribble | 8-sticker, 4/4, reps 72-77 cm |
+    | `bench_pause_105x2` | 3-sticker, 3/2 reps, CONDEMNED | 8-sticker, 2/2, 33.0 cm |
+    | `deadlift_180x3` | CONDEMNED, 17 over-speed frames | 8-sticker, 3/3, uncondemned |
 
-  `track_clip` accepts the 8-fold model only when the screening pass reports
-  `slots >= 7`. `squat_ssb_120x4_2` reports **6.0** — one short — and is handed
-  to the symmetry-free model, which is strictly weaker on a plate that really
-  does carry eight evenly spaced stickers.
+  **All 34 clips: 8-sticker layout, zero rep-count mismatches, zero implausible,
+  residuals 0.29-1.95 px.** Every previously withheld track is now committed and
+  every gate that was red for the tracker is green, including
+  `test_nothing_in_the_corpus_is_condemned` and
+  `test_every_clip_that_can_be_tracked_has_a_cached_csv`.
 
-  **Everything previously blamed on occlusion follows from that.** The 3-slot
-  frames are not three lattice slots: they are `np.arange(3)` from the
-  non-lattice branch. With three points a free circle fits EXACTLY, so the
-  radius is determined by noise and only the 0.75-1.33 x `r_lock` guard bounds
-  it — measured, it inflates 127 -> 155 px (1.22x, inside the guard) across
-  rep 3, which walks the annulus off the sticker ring and produces the
-  scribble. The lattice path would have refused those frames outright, since
-  `_fit_centre_lattice` needs `LATTICE_MIN_PTS = 4`.
+  On `bench_pause_105x2` the water-bottle pass at t=12 s and the post-set
+  teardown at t=44 s are now REFUSED rather than fitted — visible as gaps in the
+  review figure. That is the intended behaviour: a refused frame is a gap
+  `condition.py` can see, a fitted one is a lie nothing downstream can detect.
 
-  **The owner told us this would happen, on 2026-08-25:** *"for two of the ssb
-  squats sometimes only 7 of the 8 markers on the circumference are visible"*.
-  A plate showing 7 of 8, screened at `n_starts=2` — which `track_clip`'s own
-  comment says "under-reports coverage badly" — lands at 6 and misses the gate.
-
-  **The fix is not to lower the gate**, which exists because the 2026-08-03
-  benches carry a genuine THREE-sticker plate with no 8-fold lattice at all. It
-  is to decide the layout on EVEN SPACING rather than on a slot count:
-  `geom.symmetry8` already separates a real 8-fold constellation from clutter
-  at 0.95 against 0.17-0.72, and it does not care how many slots are filled
-  right now. NOT IMPLEMENTED — it changes which model every clip in the corpus
-  is tracked with, so it needs a corpus-wide before/after, not a spot fix.
-
+- **SEVEN CACHED TRACKS ARE STALE AND CANNOT BE REFRESHED.** `data_v2/tracked/`
+  holds 41 CSVs against 34 clips on disk, so seven were produced by tracker code
+  that no longer exists and cannot be re-run — the two lost 2026-08-06 squats and
+  five older captures whose `.mov` went before that. They are the only record of
+  those captures, so they must not be deleted; they are also not comparable with
+  the 34 re-tracked ones. Anything quoting a corpus-wide median should say which
+  set it used.
 
 - **MARKER LOCALITY WAS BUILT AND REJECTED: it moves nothing (H53).** The owner
   asked for it — *"once you have a plate found in the next frames prioritise the
