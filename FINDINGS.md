@@ -1,9 +1,8 @@
 # Findings — what works and what does not
 
-**This file is a VERDICT LIST, not a diary.** One entry per mechanism, saying
-whether it earned its place and what it cost. If you want to know why the
-pipeline is shaped the way it is, or whether an idea has already been tried and
-lost, it is here. If it is not here, it has not been measured.
+**This file is a VERDICT LIST, not a diary.** One entry per mechanism, saying whether it earned its
+place and what it cost. If you want to know why the pipeline is shaped the way it is, or whether an
+idea has already been tried and lost, it is here. If it is not here, it has not been measured.
 
 Rewritten on 2026-08-23 (H32) on the owner's instruction. It had reached 9,407
 lines, 6,800 of them a reverse-chronological log with one entry per task — an
@@ -130,19 +129,17 @@ coverage, 16 of 16 rep counts matching the label. **The strongest evidence is a 
 self-report**: per-rep video fore-aft came out 4.4–6.0 cm on all six deadlifts against an
 independent 4.3–6.2, three of them captures the earlier measurement never saw.
 
-**The tape-measured sticker circle.** The plate diameter less 2.0 cm, by
-construction — a 2.0 cm sticker placed with its outer edge on the rim puts its
-centre 1.0 cm inboard. It replaced a transferred ratio of 0.858 that was
-calibrated on a *three*-sticker plate stickered to a different rule.
-Corroborated independently of the tape: the video read below the IMU's per-rep
-vertical ROM on 16 of 16 captures at medians 0.926 / 0.924 / 0.936, and the
-correction takes those to 0.971 / 1.029 / 0.993.
+**The tape-measured sticker circle.** The plate diameter less 2.0 cm, by construction — a 2.0 cm
+sticker placed with its outer edge on the rim puts its centre 1.0 cm inboard. It replaced a
+transferred ratio of 0.858 that was calibrated on a *three*-sticker plate stickered to a different
+rule. Corroborated independently of the tape: the video read below the IMU's per-rep vertical ROM on
+16 of 16 captures at medians 0.926 / 0.924 / 0.936, and the correction takes those to 0.971 / 1.029
+/ 0.993.
 
-**`seed.prefer_sticker_ring`.** A plate carries several rings of eight evenly
-spaced features — cutouts, bolt circle, and both ends of each sticker — so the
-8-fold prior cannot break the tie, and the radius *is* the pixels-to-metres
-scale. The sticker ring's blob-ness beats every rival by 3.6–5×. Applied as a
-tie-break inside a score window only, never as an admission gate.
+**`seed.prefer_sticker_ring`.** A plate carries several rings of eight evenly spaced features —
+cutouts, bolt circle, and both ends of each sticker — so the 8-fold prior cannot break the tie, and
+the radius *is* the pixels-to-metres scale. The sticker ring's blob-ness beats every rival by
+3.6–5×. Applied as a tie-break inside a score window only, never as an admission gate.
 
 **Path conditioning.** Rejecting frames that imply motion faster than free fall
 found four broken tracks in 36, **two of which nothing in the repo could see** —
@@ -161,15 +158,13 @@ same place each rep, so a deadlift SET closes even though its reps do not. Bench
 per set at p = 0.05–0.10. n = 7–9 sets per lift, so suggestive rather than
 established — but it says any future closure model must be per-lift.
 
-**Validating on deadlift first.** Not because the pipeline differs by lift — it
-does not — but because deadlift has the most external ground truth: the bar
-starts at the bumper's radius, 22.25 cm to bar centre, and ends at a
-tape-measurable lockout. Bench and squat offer `VERTICAL_ROM_M` bounds on
-per-rep travel, which is a bound and not a measurement — it constrains one axis
-and cannot see phase — but it is the difference between an unfalsifiable claim
-and a weak one. Bench has real video truth too; rank it below deadlift, because
-its clock sync is a cross-correlation whose accuracy was measured **on deadlift**
-and then assumed to hold. `src/plot.py` cites this rule.
+**Validating on deadlift first.** Not because the pipeline differs by lift — it does not — but
+because deadlift has the most external ground truth: the bar starts at the bumper's radius, 22.25 cm
+to bar centre, and ends at a tape-measurable lockout. Bench and squat offer `VERTICAL_ROM_M` bounds
+on per-rep travel, which is a bound and not a measurement — it constrains one axis and cannot see
+phase — but it is the difference between an unfalsifiable claim and a weak one. Bench has real video
+truth too; rank it below deadlift, because its clock sync is a cross-correlation whose accuracy was
+measured **on deadlift** and then assumed to hold. `src/plot.py` cites this rule.
 
 ---
 
@@ -282,14 +277,12 @@ both endpoints looks like a bump, so the shape carries no information about
 cause. What survives from that entry is the AMPLITUDE, which is real, varies rep
 to rep, and is what the correction below estimates.
 
-**Step 7's QUADRATIC term, on bench, fore-aft only. SHIPS as of 2026-08-25.**
-`correct.QUAD_LIFTS`. The term itself is C19's — a quadratic pinned by the rep's
-own endpoint velocity difference, no new anchor — and **C19's rejection was
-right about what it tested**: applied to all three axes a deadlift's `dv` is
-~1 m/s of landing impulse, and spreading it smoothly wrecked the vertical
-(48.7/41.8/73.1 cm against a shipped 5.2/6.6/5.2) and the ROM (78–116 cm against
-a 61 cm ceiling). None of that is repaired. What is new is that nobody had
-separated the axes.
+**Step 7's QUADRATIC term, on bench, fore-aft only. SHIPS as of 2026-08-25.** `correct.QUAD_LIFTS`.
+The term itself is C19's — a quadratic pinned by the rep's own endpoint velocity difference, no new
+anchor — and **C19's rejection was right about what it tested**: applied to all three axes a
+deadlift's `dv` is ~1 m/s of landing impulse, and spreading it smoothly wrecked the vertical
+(48.7/41.8/73.1 cm against a shipped 5.2/6.6/5.2) and the ROM (78–116 cm against a 61 cm ceiling).
+None of that is repaired. What is new is that nobody had separated the axes.
 
 Why bench can take it: it has no landing, so its `dv` is velocity error rather
 than an impulse; and its rep boundary already sits at lockout, where the bar is
@@ -634,12 +627,10 @@ Review figures are **not committed** as of 2026-08-23; they regenerate from the
 cached CSVs in seconds and `analysis/tracking/` is gitignored. The protocol is
 unchanged, only the storage.
 
-**Two costs of reading the cache, both real.** The CSV carries per-frame arrays
-and scalars but **not** the tracker's own diagnostics, and a cached read does not
-run `vtrack.validate`, so its per-capture warnings do not fire. Use
-`resolve_path(use_cache=False)` or `run.py --track --force` after any change
-under `src/vtrack/` — a cached path is only valid for the tracker code that
-produced it.
+**Two costs of reading the cache, both real.** The CSV carries per-frame arrays and scalars but
+**not** the tracker's own diagnostics, and a cached read does not run `vtrack.validate`, so its per-
+capture warnings do not fire. Use `resolve_path(use_cache=False)` or `run.py --track --force` after
+any change under `src/vtrack/` — a cached path is only valid for the tracker code that produced it.
 
 **Every length in the detector is in FRAME units, not pixels.** `detect.REF_H_PX` is 640 and
 each scale is multiplied by `h / 640`, so the same sticker gets the same treatment at any
@@ -667,6 +658,15 @@ was handed to a model with no spacing prior at all — that is how both clips wi
 rep got there. After the change all 34 clips track on the lattice with ZERO rep-count
 mismatches, zero implausible and residuals 0.29-1.95 px, and the three previously withheld
 tracks are committed.
+
+**SMOOTHING THE VIDEO PATH DOES NOT FIX THE FORE-AFT SIGN (H55b).** `condition.py` has smoothed
+since H30 (Savitzky-Golay, 0.167 s, order 2, on by default). Widening that to 0.333, 0.500 and
+0.833 s changes NO capture's camera-side sign verdict — deadlift 8/9, back squat 6/8, SSB 0/3 at
+every window. The sign is not a noise problem. What IS systematic is the SSB grip: all three SSB
+sets are wrong at dot(into-screen, truth) of -0.951/-0.954/-0.949, near-identical, against
++0.34…+0.49 for the six back squats that are right. Flipping SSB alone gives squat 9 of 11; n=3,
+not shipped. H54 also took DEADLIFT from 6/8 to 8/9, the only miss left being the strapped
+capture.
 
 **Known limits.** No per-frame perspective scale: one scale for the whole clip,
 because the centre comes from a lattice fit at a held radius, so apparent size is

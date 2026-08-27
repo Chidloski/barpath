@@ -66,6 +66,41 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
+- **MORE SMOOTHING DOES NOT FIX THE SIGN, and smoothing after tracking was
+  already ON (H55b).** `condition.py` has smoothed since H30 — Savitzky-Golay,
+  `SMOOTH_S = 0.167 s` (5 frames at 30 fps), order 2, on by default. Sweeping
+  that window to 0.333, 0.500 and 0.833 s — five times wider — and re-running
+  the camera-side sign check on the cached raw columns changes **no capture's
+  verdict at any window**: deadlift 8/9, back squat 6/8, SSB 0/3, identical
+  throughout. The sign is not a noise problem.
+
+- **THE SSB GRIP REVERSES THE SIGN, and it is the one systematic part of
+  squat's failure that is left.** Re-measured on the H54 tracks, squat is 6 of
+  11 and the failures split cleanly by grip:
+
+    | variant | dot(into-screen, the camera's truth) | verdict |
+    |---|---|---|
+    | back squat, 6 of 8 | +0.34 … +0.49 | correct |
+    | back squat, 2 of 8 | -0.316, -0.370 | wrong |
+    | **SSB, 3 of 3** | **-0.951, -0.954, -0.949** | **all wrong** |
+
+  All three SSB sets are wrong in the SAME direction at near-identical
+  magnitude, which is a systematic offset rather than scatter, and the owner
+  predicted it: an SSB's handles rotate the wrist about the forearm relative to
+  a back squat. **Flipping SSB alone would take squat 6 of 11 to 9 of 11.** NOT
+  SHIPPED — the owner asked for an investigation and for smoothing, not another
+  sign change, and it is still n=3. It is their call.
+
+  The two remaining BACK-squat failures are a different thing: -0.32 and -0.37
+  against +0.34 … +0.49 for the other six, which is the between-set wrist
+  scatter already recorded (circular consistency 0.22-0.33 on squat).
+
+- **H54 IMPROVED THE SIGN FOR FREE, on deadlift.** Re-measured, deadlift is
+  **8 of 9** against 6 of 8 before, and the long-standing `deadlift_160x5_2`
+  miss is gone. The only disagreement left is `deadlift_160x6_1`, the STRAPPED
+  capture, which should referee nothing.
+
+
 - **FIXED (H54): both bad clips are repaired, and the whole corpus now tracks
   on the 8-fold lattice.** The owner's instruction — fit a conic on at least
   five markers, refuse below that, and gate the diameter against drastic change
