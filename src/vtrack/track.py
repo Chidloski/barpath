@@ -280,7 +280,7 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
         d = np.hypot(p[:, 0] - ncy, p[:, 1] - ncx)
         return dict(cy=ncy, cx=ncx, r=nr, phase=phase, n=len(p),
                     slots=np.arange(len(p)),
-                    rms=float(np.sqrt(np.mean((d - expect) ** 2))), pts=p)
+                    rms=float(np.sqrt(np.mean((d - nr) ** 2))), pts=p)
     # Assign to the 8-fold lattice using the CARRIED phase, not a fresh fit:
     # with only three or four stickers visible a fresh phase estimate is
     # ambiguous, and the plate cannot have rotated far since the last frame.
@@ -319,14 +319,12 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
     spread = geom.angular_spread(p, cy, cx)
     well_conditioned = spread <= 100.0
     ell = _fit_ellipse(p) if well_conditioned else None
-    axes = None
     if ell is not None:
-        ncy, ncx, semi_major, semi_minor, theta = ell
+        ncy, ncx, semi_major, semi_minor, _theta = ell
         # The conic's mean semi-axis is what the circular machinery downstream
         # calls a radius; an ellipse from a tilted plate has semi_major along
         # the plate's own plane and semi_minor foreshortened.
         nr = 0.5 * (semi_major + semi_minor)
-        axes = (semi_major, semi_minor, theta)
     elif robust and r_lock is not None:
         lat = _fit_centre_lattice(p, slots, nphase, r_lock)
         if lat is None:
@@ -349,19 +347,22 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
     if np.hypot(ncy - cy, ncx - cx) > MAX_STEP_R * nr:
         return None
 
-    # RESIDUAL AGAINST THE CONIC, not against its mean radius. Measuring
-    # distance-from-centre against `nr` would count the ellipse's own
-    # eccentricity as error — on `squat_ssb_110x4_1` that alone took the
-    # reported residual from 1.02 to 2.42 px without the fit being any worse.
-    # The expected radius at a bearing is the ellipse's polar equation.
+    # THE RESIDUAL IS MEASURED AGAINST `nr`, THE CONIC'S MEAN SEMI-AXIS, and
+    # therefore counts the ellipse's own eccentricity as error.
+    #
+    # Measuring against the conic itself — the polar radius at each point's
+    # bearing — is the right quantity and was attempted in H54. It landed in
+    # the unreachable branch above by a bad search-and-replace, so it was never
+    # in force, and H54's commit message claiming otherwise is WITHDRAWN.
+    #
+    # It is not simply switched on now, because `rms` is not a report: it feeds
+    # `seed.score_track`, where the candidate score is
+    # `cov * slots * exp(-jitter/8) * exp(-rms/6) * plaus`. Shrinking the
+    # residual for eccentric fits reweights every candidate, so it can change
+    # WHICH constellation is chosen, on every clip. That needs its own
+    # corpus-wide before/after, not a one-line change smuggled in behind a
+    # diagnostic.
     d = np.hypot(p[:, 0] - ncy, p[:, 1] - ncx)
-    if axes is not None:
-        a_, b_, th_ = axes
-        phi = np.arctan2(p[:, 0] - ncy, p[:, 1] - ncx) - th_
-        expect = (a_ * b_) / np.sqrt((b_ * np.cos(phi)) ** 2
-                                     + (a_ * np.sin(phi)) ** 2)
-    else:
-        expect = nr
     return dict(cy=ncy, cx=ncx, r=nr, phase=nphase, n=len(p),
                 slots=np.sort(slots), spread=float(spread),
                 rms=float(np.sqrt(np.mean((d - nr) ** 2))), pts=p)

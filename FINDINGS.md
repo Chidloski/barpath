@@ -102,17 +102,16 @@ squat 0/12 at |dot| 0.92/0.91/0.39; re-run either side it is bit-identical on 11
 and 14/14 deadlifts and exactly inverted on 16/16 squats. One rule DERIVES the two assumed
 constants and inverts the guessed one: squat **4/10 → 6/10**, corpus 7/13 → 12/18.
 
-**It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed body direction
-beats that over a full-sphere sweep, against bench's 0 of 7 raw. Scored NON-CIRCULARLY (build
-the axis from the candidate, then score it against the video) the crown is the better sign
-reference on a BACK squat — 6/8 vs the screen normal's 5/8, |corr| 0.755 vs 0.743 — and
-useless on a deadlift (0.063); on SSB both are 0/3, so the crown REVERSES with grip, and a
-per-variant marker is justified but not shipped on n=3. The underlying reason is the azimuth
-of every watch axis from the lifter's anterior: circular consistency **0.22-0.33 on squat
-against 0.77-0.80 on bench**, moving BETWEEN sets. Displacement rules do better on squat
-(majority-positive 8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the
-reconstruction's own output: patches. Also eliminated: camera side, a mirrored clip, sync, a
-stale cache, and marker locality (H53).
+**It CAPS at 6 of 10 on squat whatever wrist direction supplies it** — no fixed body direction beats
+that over a full-sphere sweep, against bench's 0 of 7 raw. Scored NON-CIRCULARLY (build the axis from
+the candidate, then score it against the video) the crown is the better sign reference on a BACK squat
+— 6/8 vs the screen normal's 5/8, |corr| 0.755 vs 0.743 — and useless on a deadlift (0.063); on SSB
+both are 0/3, so the crown REVERSES with grip, and a per-variant marker is justified but not shipped
+on n=3. The underlying reason is the azimuth of every watch axis from the lifter's anterior: circular
+consistency **0.22-0.33 on squat against 0.77-0.80 on bench**, moving BETWEEN sets. Displacement rules
+do better on squat (majority-positive 8/10, walkout 7/10) but are 3/8 and 6/8 on deadlift and read the
+reconstruction's own output: patches. Also eliminated: camera side, a mirrored clip, sync, a stale
+cache, and marker locality (H53).
 
 **Step 8's attitude-derived axis (H9), as qualified by H44 above.** The rotation axis is **3–25×
 more reproducible** than the video-identified reference it was originally scored against, so its
@@ -141,22 +140,20 @@ cutouts, bolt circle, and both ends of each sticker — so the 8-fold prior cann
 the radius *is* the pixels-to-metres scale. The sticker ring's blob-ness beats every rival by
 3.6–5×. Applied as a tie-break inside a score window only, never as an admission gate.
 
-**Path conditioning.** Rejecting frames that imply motion faster than free fall
-found four broken tracks in 36, **two of which nothing in the repo could see** —
-whole-clip travel cannot detect one bad frame inside a sound track. Travel
-changes by a median of −0.004 cm, so the measurement did not move.
+**Path conditioning.** Rejecting frames that imply motion faster than free fall found four broken
+tracks in 36, **two of which nothing in the repo could see** — whole-clip travel cannot detect one bad
+frame inside a sound track. Travel changes by a median of −0.004 cm, so the measurement did not move.
 
 **The display layer's averaging.** 1.95 → 1.52 cm, and the whole of it is the
 ALIGNMENT, not the averaging.
 
-**Knowing which lift's non-closure is a walk.** Sign-consistency of the
-per-rep non-closure within a set, |Σ|/Σ|·|, against the ~1/√n a coin flip gives:
-**deadlift 0.20 against a chance 0.49** — below chance, the misses actively
-cancel, and the set total is +0.44 cm at p = 0.65. The bar is set down in the
-same place each rep, so a deadlift SET closes even though its reps do not. Bench
-(0.54) and squat (0.73) walk instead, both in the same direction, −3 to −5 cm
-per set at p = 0.05–0.10. n = 7–9 sets per lift, so suggestive rather than
-established — but it says any future closure model must be per-lift.
+**Knowing which lift's non-closure is a walk.** Sign-consistency of the per-rep non-closure within a
+set, |Σ|/Σ|·|, against the ~1/√n a coin flip gives: **deadlift 0.20 against a chance 0.49** — below
+chance, the misses actively cancel, and the set total is +0.44 cm at p = 0.65. The bar is set down in
+the same place each rep, so a deadlift SET closes even though its reps do not. Bench (0.54) and squat
+(0.73) walk instead, both in the same direction, −3 to −5 cm per set at p = 0.05–0.10. n = 7–9 sets
+per lift, so suggestive rather than established — but it says any future closure model must be per-
+lift.
 
 **Validating on deadlift first.** Not because the pipeline differs by lift — it does not — but
 because deadlift has the most external ground truth: the bar starts at the bumper's radius, 22.25 cm
@@ -175,13 +172,12 @@ Do not re-propose these without new evidence. Each cost a session.
 **Fitting `d` from the video.** Established once and re-confirmed twice. `d` is
 tape-measured and is not a free parameter. Do not reopen the fit.
 
-**Any constant error model, in any frame.** Body-frame accel bias, world-frame
-tilt, accelerometer scale, the lever arm, an attitude error growing with |a| —
-fitted *directly against the answer*, fifteen parameters reach 1.23 cm against a
-flat-line null of 1.54–1.68. **Nothing transfers**: every model collapses to
-3.3–4.6 cm under leave-one-out and two make the held-out capture worse. Re-run
-with the lever pinned at the tape `d`, the conclusion survives. This is P3, and
-it is why no estimator for a constant was ever going to pay off.
+**Any constant error model, in any frame.** Body-frame accel bias, world-frame tilt, accelerometer
+scale, the lever arm, an attitude error growing with |a| — fitted *directly against the answer*,
+fifteen parameters reach 1.23 cm against a flat-line null of 1.54–1.68. **Nothing transfers**: every
+model collapses to 3.3–4.6 cm under leave-one-out and two make the held-out capture worse. Re-run with
+the lever pinned at the tape `d`, the conclusion survives. This is P3, and it is why no estimator for
+a constant was ever going to pay off.
 
 **A quadratic per-rep detrend.** Implemented, measured, rejected.
 
@@ -191,28 +187,25 @@ it is why no estimator for a constant was ever going to pay off.
 localised to the floor landing alone and a splice does fix it — and still loses,
 because the linear detrend cannot absorb a localised correction.
 
-**A per-set tilt correction from the pull anchors.** Built and measured: 2.78 → 5.01 cm,
-`beats_null` 0.68 → 0.33. **The mechanism is right and the ESTIMATOR is what fails**
-(2026-08-23): compared against the acceleration the position error actually implies, the pull-
-anchor estimate is too large on **9 of 9 deadlifts, by a median of 4.6× and a range of
-1.8–23.8×**. Applying a real effect at four times its size is how a correct mechanism produces
-that regression. Its direction is right — same sign on every capture, Spearman +0.32 — but n = 9
-at p = 0.41, so there are not enough deadlift sets to fit the gain without fitting noise. The
-granularity is also right: the implied acceleration is stable within a set (sd/|mean| 0.34–0.60,
-under 1.0 on 22 of 24 sets) and its set mean is negative on 22 of 24, which is P6's sign result
-reproduced from position rather than from acceleration. What is missing is a better estimator,
-not a better correction.
+**A per-set tilt correction from the pull anchors.** Built and measured: 2.78 → 5.01 cm, `beats_null`
+0.68 → 0.33. **The mechanism is right and the ESTIMATOR is what fails** (2026-08-23): compared against
+the acceleration the position error actually implies, the pull- anchor estimate is too large on **9 of
+9 deadlifts, by a median of 4.6× and a range of 1.8–23.8×**. Applying a real effect at four times its
+size is how a correct mechanism produces that regression. Its direction is right — same sign on every
+capture, Spearman +0.32 — but n = 9 at p = 0.41, so there are not enough deadlift sets to fit the gain
+without fitting noise. The granularity is also right: the implied acceleration is stable within a set
+(sd/|mean| 0.34–0.60, under 1.0 on 22 of 24 sets) and its set mean is negative on 22 of 24, which is
+P6's sign result reproduced from position rather than from acceleration. What is missing is a better
+estimator, not a better correction.
 
-**Applying the ZUPT velocity correction to all three axes.** It damaged the
-vertical. The horizontal ceiling it reaches is `beats_null` 0.77, and it cannot
-go further because half the horizontal error is present in the impact-free pull,
-so nothing sized at the landing can reach it.
+**Applying the ZUPT velocity correction to all three axes.** It damaged the vertical. The horizontal
+ceiling it reaches is `beats_null` 0.77, and it cannot go further because half the horizontal error is
+present in the impact-free pull, so nothing sized at the landing can reach it.
 
-**Excising the impact ring on the VERTICAL.** Forbidden: closure error 0.128 →
-0.653, worse on 23 of 24. That impulse is real and the IMU captures it at a
-ratio of 1.04. On the *horizontal* the same excision is licensed but not proven
-— 0.256 → 0.153, better on 15 of 24, a 1.7× median improvement and not a
-universal one.
+**Excising the impact ring on the VERTICAL.** Forbidden: closure error 0.128 → 0.653, worse on 23 of
+24. That impulse is real and the IMU captures it at a ratio of 1.04. On the *horizontal* the same
+excision is licensed but not proven — 0.256 → 0.153, better on 15 of 24, a 1.7× median improvement and
+not a universal one.
 
 **The anatomical cone as a clamp on the display axis.** There is an interior
 optimum in the corpus median (2.97 → 2.66 cm at 20–30°) and **it should not be
@@ -522,15 +515,13 @@ detrend: C19's quadratic was constrained to CLOSE the rep, so it could not learn
 the bulge. The missing ingredient was never the basis, it is an estimator for
 the coefficient.
 
-**On deadlift the bulge is a constant acceleration error**, and that is a
-prediction rather than a fit: a constant `a` over a rep of duration T leaves a
-parabola of amplitude a·T²/8. Against rep durations of 2.2–5.8 s the log-log
-slope comes out **+2.08 on deadlift** (Spearman +0.39, p = 0.014) where T²
-predicts 2.00, at an implied 0.014 m/s² — inside the 0.011–0.070 P6 measured
-from acceleration. Bench is intermediate (k = +1.26). **Squat does not fit at
-all** (k = −0.57, p = 0.35), and squat is also where the closure oracle *hurts*
-and where the non-closure walks; three independent analyses now say squat's
-horizontal error is a different animal, and nothing explains it.
+**On deadlift the bulge is a constant acceleration error**, and that is a prediction rather than a
+fit: a constant `a` over a rep of duration T leaves a parabola of amplitude a·T²/8. Against rep
+durations of 2.2–5.8 s the log-log slope comes out **+2.08 on deadlift** (Spearman +0.39, p = 0.014)
+where T² predicts 2.00, at an implied 0.014 m/s² — inside the 0.011–0.070 P6 measured from
+acceleration. Bench is intermediate (k = +1.26). **Squat does not fit at all** (k = −0.57, p = 0.35),
+and squat is also where the closure oracle *hurts* and where the non-closure walks; three independent
+analyses now say squat's horizontal error is a different animal, and nothing explains it.
 
 This is why "it's common-mode" is not available as a defence: an error that
 repeats with the rep is preserved perfectly by rep-to-rep comparison.
@@ -667,6 +658,15 @@ sets are wrong at dot(into-screen, truth) of -0.951/-0.954/-0.949, near-identica
 +0.34…+0.49 for the six back squats that are right. Flipping SSB alone gives squat 9 of 11; n=3,
 not shipped. H54 also took DEADLIFT from 6/8 to 8/9, the only miss left being the strapped
 capture.
+
+**JITTER IN THE TRACKED PATHS IS 0.038 cm RMS CONDITIONED (0.071 raw), ~10x INSIDE SPEC, and the
+conic did not cause it (H56).** Across 38 captures comparable either side of the conic the median
+change is 0.000 cm — the pre-conic code already ran a free circle fit on the same frames. Only 46 of
+64,024 conditioned frames exceed 1 cm and they sit in two captures. Jitter tracks the marker SET
+CHANGING, not the count: constant inside a run of fixed `n_markers` and 2.6x larger where it
+changes. **The >1 cm tail is the multi-start MERGE**, which overwrites the true track on any frame
+where a decoy sees one more sticker and has no continuity check; on the two worst clips alien starts
+supply 100% of the teleports. Not fixed.
 
 **Known limits.** No per-frame perspective scale: one scale for the whole clip,
 because the centre comes from a lattice fit at a held radius, so apparent size is

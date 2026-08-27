@@ -66,6 +66,65 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
+- **JITTER IS MEASURED AND IT IS SMALL — the conic did not cause it (H56).**
+  Deviation from a 0.25 s local quadratic, over all 41 cached CSVs: raw rms
+  median **0.071 cm**, conditioned **0.038 cm**, so `condition.py` already
+  removes ~43%. **46 of 64,024 conditioned frames (0.072%) exceed 1 cm**, and
+  they belong to just two captures. Per lift the raw rms is bench 0.045, squat
+  0.061, deadlift 0.076, SSB 0.090 — SSB is noisiest but still ~10x inside the
+  1 cm spec, so this is NOT a squat/SSB problem.
+
+  **The conic is exonerated**: across 38 captures comparable either side of
+  `03a3074` the median change in rms is **0.000 cm**. It improved four
+  (`squat_180x1` -0.907) and worsened exactly one. The reason is that the
+  pre-conic code already ran a free 3-dof circle fit on the same frames — H54
+  replaced a free fit with a freer one, not a constrained one with a free one.
+
+- **THE >1 cm TAIL IS THE MULTI-START MERGE, and it has no continuity check.**
+  `_track_from` merges tracks with
+  `if out[f] is None or len(st["slots"]) > len(out[f]["slots"])`, so a decoy
+  track overwrites the true one on any single frame where it happens to see one
+  more sticker. Instrumented per-frame provenance: on `deadlift_180x3` the
+  dominant start supplies 666 of 704 frames and **all 7 frames that jump +19 cm
+  come from two other starts**; on `squat_170x1_20260813` all 7 frames that jump
+  -28.9 cm come from one alien start. Looked at the video: on those frames the
+  fitted circle has jumped onto the rack or the lifter's body, 1.4-2.0 x r_lock
+  away, claiming 6-8 "slots" of background clutter along the rack uprights.
+  `MAX_STEP_R` cannot help — it lives INSIDE one track while the splice happens
+  BETWEEN tracks — and `_start_ok` cannot either, because a static background
+  constellation passes a 6-frame verification perfectly. NOT FIXED.
+
+- **`deadlift_160x5_2_20260815` is the one clip the conic made worse**, rms
+  0.223 -> 0.401, and the mechanism is a wobbling radius `DIAMETER_TOL` cannot
+  see: it is an absolute band around `r_lock`, not a RATE limit, so a
+  frame-to-frame |dr| of 5.6 px p99 rides inside the +/-11 px band. Among frames
+  where the marker set did not change, jitter is 0.014 cm at |dr| < 0.1 px and
+  0.272 cm at |dr| > 1 px — 19x. A rate limit on the diameter is the obvious
+  next move and is NOT implemented.
+
+- **Jitter tracks the marker SET CHANGING, not the marker COUNT.** Inside runs
+  of constant `n_markers` it is 0.008-0.05 cm and essentially the same at 8, 7
+  and 6 markers; on frames where the count changes it is 1.2-13x larger (median
+  2.6x) on all 41 captures. Lag-1 autocorrelation of the residual is NEGATIVE
+  (-0.19 to -0.42), so it is an independent per-frame kick from re-solving the
+  centre with no temporal filter, not a persistent step. The control:
+  `squat_pause_140x4_1` holds 8 markers nearly throughout and jitters
+  0.019 cm rms, an order of magnitude below the corpus median.
+
+- **Four clips decode with DUPLICATED frames**, because the container's
+  `r_frame_rate` disagrees with `avg_frame_rate` (all really ~30 fps):
+  `squat_155x4_3` nominal 150 (58% of consecutive raw values exactly equal),
+  `squat_135x4_1` nominal 100 (58%), `squat_ssb_110x4_1` and `squat_ssb_130x4_3`
+  nominal 66.7 (42%). Timing is unaffected because `summarise` uses the same
+  nominal fps, so nothing shifts — it costs 2-5x the tracking time and leaves a
+  staircase that savgol ripples (~0.015 cm). NOT FIXED.
+
+- **`condition.MAX_RESID_CM` is resolution-dependent.** Reading the residual in
+  cm means `deadlift_180x3` (m_per_px 0.0012) runs a 3-5 px fit error through
+  its first two reps and reads only 0.36-0.60 cm, far under the 2.0 cm cut.
+  Corpus-wide that cut fires on 9 frames total.
+
+
 - **MORE SMOOTHING DOES NOT FIX THE SIGN, and smoothing after tracking was
   already ON (H55b).** `condition.py` has smoothed since H30 — Savitzky-Golay,
   `SMOOTH_S = 0.167 s` (5 frames at 30 fps), order 2, on by default. Sweeping
