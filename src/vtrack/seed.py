@@ -52,7 +52,7 @@ def candidates(dets, shape, radii=None, rings=None, n_sample=48, r_tol=7.0,
     see `choose`.
     """
     if radii is None:
-        radii = np.arange(geom.R_MIN, geom.R_MAX, 1.5)
+        radii = np.arange(*geom.radius_bounds(shape), 1.5)
     if rings is None:
         rings = geom._ring_offsets(radii)
     idxs = sample_frames(len(dets), n_sample)
@@ -61,7 +61,7 @@ def candidates(dets, shape, radii=None, rings=None, n_sample=48, r_tol=7.0,
     if not pool:
         return []
     out = []
-    for r0 in np.arange(geom.R_MIN, geom.R_MAX, 2.0):
+    for r0 in np.arange(*geom.radius_bounds(shape), 2.0):
         grp = [h for h in pool if abs(h["r"] - r0) <= r_tol]
         if not grp:
             continue
@@ -251,7 +251,7 @@ def seed_clip(dets, shape, radii=None, rings=None, n_sample=48, r_tol=7.0):
     can see how close the decision was.
     """
     if radii is None:
-        radii = np.arange(geom.R_MIN, geom.R_MAX, 1.5)
+        radii = np.arange(*geom.radius_bounds(shape), 1.5)
     if rings is None:
         rings = geom._ring_offsets(radii)
     idxs = sample_frames(len(dets), n_sample)
@@ -263,7 +263,7 @@ def seed_clip(dets, shape, radii=None, rings=None, n_sample=48, r_tol=7.0):
     # across a clip (it moves toward and away from the camera); clutter at a
     # different scale lands in a different bin.
     cands = []
-    for r0 in np.arange(geom.R_MIN, geom.R_MAX, 2.0):
+    for r0 in np.arange(*geom.radius_bounds(shape), 2.0):
         grp = [h for h in pool if abs(h["r"] - r0) <= r_tol]
         if not grp:
             continue

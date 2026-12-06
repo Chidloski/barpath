@@ -47,6 +47,18 @@ fourth discriminator separates by 10×, and on a single a spurious mutually-
 similar PAIR outvotes the real rep before the singleton rule is consulted. See
 `FINDINGS.md` P1 and `analysis/82`.
 
+**`test_every_clip_that_can_be_tracked_has_a_cached_csv` is RED for
+`deadlift_180x3_20260825`, and the two tracker gates are in genuine conflict on
+it.** It tracks 3/3 reps at 55.6 cm — correct, and a huge improvement on the
+15.1 cm of clutter it read before the scale fix — but `condition.condemned`
+flags 17 frames (2.4%) implying motion faster than free fall, the lockout streak
+its review figure shows. Caching it would turn
+`test_nothing_in_the_corpus_is_condemned` red instead, and a cached read never
+re-runs `validate`, so the D2 hazard applies. **Left uncached and left RED
+rather than added to that test's `allowed` set**, per the F1 precedent above:
+the conflict is the finding. Resolving it means fixing the lockout instability,
+not choosing which gate to silence.
+
 **`deadlift_170x4_3_20260808` rep 4 spans 67.5 cm against a 40–61 band** while
 counting 4/4 — extent wrong without a miscount. It is a reconstruction defect
 surfacing in a segmentation gate, the mechanism is not established, and it is
@@ -54,62 +66,327 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
 ## Defects recorded and not fixed
 
-- **`src/vtrack/` HAS A PIXEL-SCALE ASSUMPTION BAKED IN, and it is why the
-  2026-08-24/25 720p captures do not track.** Owner's instruction 2026-08-25 is
-  to make the tracker flexible rather than downscale, because past problems came
-  from too LITTLE resolution. Diagnosed but NOT fixed — what follows is measured,
-  so the next attempt does not start from zero.
+- **JITTER IS MEASURED AND IT IS SMALL — the conic did not cause it (H56).**
+  Deviation from a 0.25 s local quadratic, over all 41 cached CSVs: raw rms
+  median **0.071 cm**, conditioned **0.038 cm**, so `condition.py` already
+  removes ~43%. **46 of 64,024 conditioned frames (0.072%) exceed 1 cm**, and
+  they belong to just two captures. Per lift the raw rms is bench 0.045, squat
+  0.061, deadlift 0.076, SSB 0.090 — SSB is noisiest but still ~10x inside the
+  1 cm spec, so this is NOT a squat/SSB problem.
 
-  **The blocker that is proven.** `geom.R_MIN, R_MAX = 45.0, 145.0` bounds the
-  seed's plate-radius search in ABSOLUTE PIXELS. Every 360p capture locks
-  73.7-109.9 px, comfortably inside. At 720p the true radius is ~200 px, outside
-  it, so the search cannot see the plate and locks clutter instead: the six 720p
-  clips lock 50, 51, 62, 70, 87 and 94 px and all are wrong. Widening the band
-  to 90-290 takes `squat_ssb_120x4_2` from 69.7 px to **197.1 px** — the correct
-  plate — at 99.8% coverage. That much is settled.
+  **The conic is exonerated**: across 38 captures comparable either side of
+  `03a3074` the median change in rms is **0.000 cm**. It improved four
+  (`squat_180x1` -0.907) and worsened exactly one. The reason is that the
+  pre-conic code already ran a free 3-dof circle fit on the same frames — H54
+  replaced a free fit with a freer one, not a constrained one with a free one.
 
-  **It is necessary and NOT sufficient.** With the band widened and
-  `track.MAX_STEP_PX`, `LATTICE_AGREE_PX`, `REACQ_BASE_REACH`, `SPEED_SLACK`,
-  `REACQ_MAX_REACH` and `geom.RING_TOL` all scaled x2, the clip is still
-  CONDEMNED — and correctly: `condition.condemned` is `speed_frac >
-  CONDEMN_FRAC`, the fraction of frames implying over 5 m/s, so the path is
-  still jumping even with the right plate. Something beyond these constants
-  differs at 720p.
+- **THE >1 cm TAIL IS THE MULTI-START MERGE, and it has no continuity check.**
+  `_track_from` merges tracks with
+  `if out[f] is None or len(st["slots"]) > len(out[f]["slots"])`, so a decoy
+  track overwrites the true one on any single frame where it happens to see one
+  more sticker. Instrumented per-frame provenance: on `deadlift_180x3` the
+  dominant start supplies 666 of 704 frames and **all 7 frames that jump +19 cm
+  come from two other starts**; on `squat_170x1_20260813` all 7 frames that jump
+  -28.9 cm come from one alien start. Looked at the video: on those frames the
+  fitted circle has jumped onto the rack or the lifter's body, 1.4-2.0 x r_lock
+  away, claiming 6-8 "slots" of background clutter along the rack uprights.
+  `MAX_STEP_R` cannot help — it lives INSIDE one track while the splice happens
+  BETWEEN tracks — and `_start_ok` cannot either, because a static background
+  constellation passes a 6-frame verification perfectly. NOT FIXED.
 
-  **Three hypotheses tested and FALSIFIED**, recorded so they are not retried:
-  `LATTICE_AGREE_PX` alone (8/12/16 give bit-identical output — at 5 markers the
-  clip runs the conic branch and that constant never executes); the detector
-  kernel `detect_frame(size=7 -> 13)` alone (worse, and with the band also open
-  it pushes the radius to 253 px and the path under-reads by 26%); and
-  `CONDEMN_FRAC` (raising it to 0.05 does not un-condemn, because the speed
-  fraction is what fires).
+- **`deadlift_160x5_2_20260815` is the one clip the conic made worse**, rms
+  0.223 -> 0.401, and the mechanism is a wobbling radius `DIAMETER_TOL` cannot
+  see: it is an absolute band around `r_lock`, not a RATE limit, so a
+  frame-to-frame |dr| of 5.6 px p99 rides inside the +/-11 px band. Among frames
+  where the marker set did not change, jitter is 0.014 cm at |dr| < 0.1 px and
+  0.272 cm at |dr| > 1 px — 19x. A rate limit on the diameter is the obvious
+  next move and is NOT implemented.
 
-  **What downscaling proves, and why it is not the fix.** `squat_ssb_120x4_2` at
-  360p gives fore-aft 47.4 cm and travel 74.6 cm against straight-bar squats'
-  42.1-55.1 and 70.2-81.2, with 7 of 8 markers. All three SSB squats recover
-  that way. So the FOOTAGE is good and only the tracker's scale assumption is
-  wrong — but downscaling throws away the resolution the owner deliberately
-  added.
+- **Jitter tracks the marker SET CHANGING, not the marker COUNT.** Inside runs
+  of constant `n_markers` it is 0.008-0.05 cm and essentially the same at 8, 7
+  and 6 markers; on frames where the count changes it is 1.2-13x larger (median
+  2.6x) on all 41 captures. Lag-1 autocorrelation of the residual is NEGATIVE
+  (-0.19 to -0.42), so it is an independent per-frame kick from re-solving the
+  centre with no temporal filter, not a persistent step. The control:
+  `squat_pause_140x4_1` holds 8 markers nearly throughout and jitters
+  0.019 cm rms, an order of magnitude below the corpus median.
 
-  **The suggested shape of a real fix**: work in units of the PLATE RADIUS
-  rather than pixels. Estimate the radius once with a scale-free search, then
-  express every constant above as a fraction of it. That is resolution-
-  independent by construction rather than by a frame-height fudge factor, and it
-  survives a camera that moves closer as well as a sensor that gains pixels.
+- **Four clips decode with DUPLICATED frames**, because the container's
+  `r_frame_rate` disagrees with `avg_frame_rate` (all really ~30 fps):
+  `squat_155x4_3` nominal 150 (58% of consecutive raw values exactly equal),
+  `squat_135x4_1` nominal 100 (58%), `squat_ssb_110x4_1` and `squat_ssb_130x4_3`
+  nominal 66.7 (42%). Timing is unaffected because `summarise` uses the same
+  nominal fps, so nothing shifts — it costs 2-5x the tracking time and leaves a
+  staircase that savgol ripples (~0.015 cm). NOT FIXED.
 
-- **`deadlift_180x3_20260825` is the extreme case of the same bug** — shot close
-  AND at 720p, so its plate is ~190 px, furthest outside the band; it locks 87 px
-  of clutter and reports 15 cm of travel for a deadlift. It does NOT recover by
-  downscaling (the only one of the four that does not), so it likely has a second
-  problem on top and needs its own look once the scale fix lands.
+- **`condition.MAX_RESID_CM` is resolution-dependent.** Reading the residual in
+  cm means `deadlift_180x3` (m_per_px 0.0012) runs a 3-5 px fit error through
+  its first two reps and reads only 0.36-0.60 cm, far under the 2.0 cm cut.
+  Corpus-wide that cut fires on 9 frames total.
+
+
+- **MORE SMOOTHING DOES NOT FIX THE SIGN, and smoothing after tracking was
+  already ON (H55b).** `condition.py` has smoothed since H30 — Savitzky-Golay,
+  `SMOOTH_S = 0.167 s` (5 frames at 30 fps), order 2, on by default. Sweeping
+  that window to 0.333, 0.500 and 0.833 s — five times wider — and re-running
+  the camera-side sign check on the cached raw columns changes **no capture's
+  verdict at any window**: deadlift 8/9, back squat 6/8, SSB 0/3, identical
+  throughout. The sign is not a noise problem.
+
+- **THE SSB GRIP REVERSES THE SIGN, and it is the one systematic part of
+  squat's failure that is left.** Re-measured on the H54 tracks, squat is 6 of
+  11 and the failures split cleanly by grip:
+
+    | variant | dot(into-screen, the camera's truth) | verdict |
+    |---|---|---|
+    | back squat, 6 of 8 | +0.34 … +0.49 | correct |
+    | back squat, 2 of 8 | -0.316, -0.370 | wrong |
+    | **SSB, 3 of 3** | **-0.951, -0.954, -0.949** | **all wrong** |
+
+  All three SSB sets are wrong in the SAME direction at near-identical
+  magnitude, which is a systematic offset rather than scatter, and the owner
+  predicted it: an SSB's handles rotate the wrist about the forearm relative to
+  a back squat. **Flipping SSB alone would take squat 6 of 11 to 9 of 11.** NOT
+  SHIPPED — the owner asked for an investigation and for smoothing, not another
+  sign change, and it is still n=3. It is their call.
+
+  The two remaining BACK-squat failures are a different thing: -0.32 and -0.37
+  against +0.34 … +0.49 for the other six, which is the between-set wrist
+  scatter already recorded (circular consistency 0.22-0.33 on squat).
+
+- **H54 IMPROVED THE SIGN FOR FREE, on deadlift.** Re-measured, deadlift is
+  **8 of 9** against 6 of 8 before, and the long-standing `deadlift_160x5_2`
+  miss is gone. The only disagreement left is `deadlift_160x6_1`, the STRAPPED
+  capture, which should referee nothing.
+
+
+- **FIXED (H54): both bad clips are repaired, and the whole corpus now tracks
+  on the 8-fold lattice.** The owner's instruction — fit a conic on at least
+  five markers, refuse below that, and gate the diameter against drastic change
+  — plus retiring the symmetry-free fallback, which no plate in the corpus needs
+  any more.
+
+    | clip | was | now |
+    |---|---|---|
+    | `squat_ssb_120x4_2` | 3-sticker, rep 3 a scribble | 8-sticker, 4/4, reps 72-77 cm |
+    | `bench_pause_105x2` | 3-sticker, 3/2 reps, CONDEMNED | 8-sticker, 2/2, 33.0 cm |
+    | `deadlift_180x3` | CONDEMNED, 17 over-speed frames | 8-sticker, 3/3, uncondemned |
+
+  **All 34 clips: 8-sticker layout, zero rep-count mismatches, zero implausible,
+  residuals 0.29-1.95 px.** Every previously withheld track is now committed and
+  every gate that was red for the tracker is green, including
+  `test_nothing_in_the_corpus_is_condemned` and
+  `test_every_clip_that_can_be_tracked_has_a_cached_csv`.
+
+  On `bench_pause_105x2` the water-bottle pass at t=12 s and the post-set
+  teardown at t=44 s are now REFUSED rather than fitted — visible as gaps in the
+  review figure. That is the intended behaviour: a refused frame is a gap
+  `condition.py` can see, a fitted one is a lie nothing downstream can detect.
+
+- **SEVEN CACHED TRACKS ARE STALE AND CANNOT BE REFRESHED.** `data_v2/tracked/`
+  holds 41 CSVs against 34 clips on disk, so seven were produced by tracker code
+  that no longer exists and cannot be re-run — the two lost 2026-08-06 squats and
+  five older captures whose `.mov` went before that. They are the only record of
+  those captures, so they must not be deleted; they are also not comparable with
+  the 34 re-tracked ones. Anything quoting a corpus-wide median should say which
+  set it used.
+
+- **MARKER LOCALITY WAS BUILT AND REJECTED: it moves nothing (H53).** The owner
+  asked for it — *"once you have a plate found in the next frames prioritise the
+  search close to the pixel locations of the markers you have"* — against a
+  diagnosis of `squat_ssb_120x4_2` rep 3 as a cap brim revealing a reflective
+  sticker. Implemented in `_step`'s slot dedup two ways: prefer the candidate
+  nearest where that slot sat last frame (previous positions motion-compensated
+  by the predicted displacement, so the gate covers stray rather than travel),
+  and REFUSE a lone candidate that is far from it.
+
+  **No summary statistic moves.** Each mechanism was measured separately across
+  the same six clips — prefer-nearest alone, then the veto alone — and travel,
+  fore-aft, rep count and coverage are identical on all six either way, with one
+  residual going 1.21 -> 1.22 px. The per-frame path does move, but negligibly:
+  median 0.000-0.002 cm and a worst case of 0.70 cm against a 1 cm spec. *The
+  two COMBINED were measured on one clip only, `squat_ssb_120x4_2` — the clip
+  they were built for, also unchanged — because that run was interrupted. If
+  anyone revives this, that is the gap.*
+
+  Instrumented on `squat_ssb_120x4_2` the prior is far from idle — it changes
+  **34,326 of 72,087 contested slot choices**. It changes the choices and not
+  the answer, because `_fit_centre_lattice` takes a MEDIAN over per-sticker
+  centre estimates and absorbs a displaced point. The locality prior is
+  redundant with a robustness mechanism the tracker already has, which is the
+  finding worth keeping.
+
+  **And it could not have fixed rep 3 anyway — but the reason is NOT the one
+  first recorded here, and the owner's objection is what found it.** This entry
+  said the failure was occlusion starving the frame of markers. The owner:
+  *"the black bar only occludes one of the markers, thus 7 should still be
+  available"*. They are right, and measured they are right — brute-forcing the
+  ring at the locked radius finds **8, 9 and 10 detections** on the true sticker
+  circle in the very frames the tracker reports 3. The markers are visible and
+  DETECTED throughout. Occlusion is withdrawn.
+
+
+- **THE TWO BAD SETS, DIAGNOSED PER FRAME (`analysis/96_bad_sets.png`).** Both
+  fail by MARKER STARVATION, and in both the whole-clip statistics are healthy
+  while the figure is not.
+
+  `squat_ssb_120x4_2` — `n_markers` holds at 7, decays to 5-6, then **collapses
+  to 3 for a sustained window at t = 32-38 s**, which is rep 3. Residual goes
+  1-2 px to 13 px and the frame-to-frame speed touches the 5 m/s limit. Three
+  markers cannot determine an 8-fold lattice, so the centre wanders and the path
+  teleports; the rep bottoms at 20 cm instead of 0 because the bar was lost on
+  the way down. Reps 1, 2 and 4 are genuine (73/80/75 cm). 1048 of 1742 frames
+  carry fewer than 7 markers. The frame at t = 34.5 s shows why: the rack upright
+  runs vertically beside the plate and a dark obstruction crosses the top of the
+  frame — the owner's blocked frame top.
+
+  `bench_pause_105x2` — **the water-bottle explanation is WRONG and is
+  withdrawn.** The pass at t = 12 s costs a handful of frames and the tracker
+  survives it. The clip dies at **t = 35-45 s**, where markers fall to 0-4,
+  residuals reach 16 px and speed exceeds 5 m/s; 94 rejected frames sit almost
+  entirely in that window. The frame at t = 38.5 s shows the reason: **the set is
+  over.** The bar is re-racked, the lifter is sitting up, and the plate fills the
+  frame at an oblique close angle. The two real reps (t = 24-34) track fine. So
+  the defect is that the clip contains post-set teardown and the tracker has no
+  notion of where the set ends — it invents a third rep out of the re-rack.
+
+
+- **THE 36 CACHED TRACKS ARE STALE AS OF H48 (2026-08-25) AND MUST BE
+  RE-TRACKED.** `src/vtrack/` now works in PLATE UNITS, so every cached CSV was
+  produced by different code. Measured on two captures: bit-identical where the
+  plate radius equals the 86.6 px reference (`deadlift_200x1`, max per-sample
+  difference 0.000 cm), and shifted by a median 0.016 cm / max 0.240 cm at the
+  smallest radius in the corpus (`squat_180x1`, r = 73.7). That is far inside
+  the referee's own ~3 cm lockout wander, so no conclusion moves — but the CSVs
+  are stale by the repo's own rule and nothing was committed.
+
+- **720p IS FIXED: THE DETECTOR WAS IN RAW PIXELS.** H48 converted the
+  GEOMETRY to plate units and left the DETECTOR behind — `size=7`,
+  `merge_px=3.0`, `r_in/r_out=2.0/5.5`, subpixel `r=2`, all calibrated on
+  h=640. A sticker spans twice the pixels at 720x1280 and a size-7 white
+  top-hat does not respond to it. Measured on `squat_ssb_110x4_1` frame 784,
+  on the TRUE sticker ring about the TRUE centre:
+
+    | kernel | detections on the ring | octants |
+    |---|---|---|
+    | 7 (shipped) | **1** | 1 |
+    | 11 | 8 | 7 |
+    | 13-15 | 10 | 8 |
+
+  One sticker of eight, so the seed fit its lattice to rack clutter and locked
+  a 260 px circle **85 px off the hub**. That is why seven hypotheses about
+  ring selection, tolerances, merit, `LATTICE_AGREE_PX`, kernel size alone, a
+  per-resolution constant and camber all came to nothing — the stickers were
+  never in the candidate set to be chosen from. **Found by LOOKING at a zoom
+  around the verified centre**, where the stickers are plainly visible with not
+  one detection on any of them; every measurement made around the seed's own
+  centre was measuring 85 px of background.
+
+  `detect.REF_H_PX = 640` and every length scales by `h / 640`. The corpus is
+  30 clips at 360x640 and 6 at 720x1280, so this is **bit-identical on every
+  360p capture** (gated on real frames) and doubles on the new ones. Gated both
+  ways in `tests/test_vtrack.py`; the 2x gate scores the sticker ring by
+  `geom.symmetry8` — the owner's even-spacing point — which locates the plate
+  to 0.8-3.3 px where octant coverage alone wanders the frame width.
+
+  **Result on the six 720p clips**, each figure LOOKED at:
+
+    | clip | res | reps | travel | verdict |
+    |---|---|---|---|---|
+    | `squat_135x4_1` | 576 | 4/4 | 77.4 | CLEAN — committed |
+    | `squat_145x4_2_l` | 576 | 4/4 | 82.6 | CLEAN — committed |
+    | `squat_155x4_3` | 576 | 4/4 | 73.2 | CLEAN — committed |
+    | `squat_ssb_110x4_1` | 576 | 4/4 | 80.4 | CLEAN — committed |
+    | `squat_ssb_130x4_3` | 576 | 4/4 | 75.7 | CLEAN — committed |
+    | `deadlift_160x6_20260825` | 720 | 6/6 | 55.7 | CLEAN — committed |
+    | `deadlift_180x3` | 720 | 3/3 | 55.6 | vertical right, **CONDEMNED** |
+    | `squat_ssb_120x4_2` | 576 | 4/4 | 80.4 | rep 3 is a scribble — withheld |
+    | `bench_pause_105x2` | 576 | 3/2 | 49.1 | **CONDEMNED** — withheld |
+
+  **Rewritten after the 2026-08-26 recovery re-tracked seven of these at
+  576x1024.** Five squats that were broken or withheld are now clean and
+  committed, including all three SSB sets bar one — so the SSB grip experiment
+  for squat's fore-aft sign is available after all. Two remain bad, and neither
+  is a resolution problem: `bench_pause_105x2` is CONDEMNED at 2.9% over-speed
+  frames and is the water-bottle occlusion clip, and `squat_ssb_120x4_2` reads
+  4/4 reps at 100% coverage and 0.88 px residual while its **rep 3 is a
+  scribble of teleports** — one over-speed frame survives conditioning, and
+  whole-clip statistics hide it completely. That clip is the one with the
+  blocked frame top.
+
+  An earlier reading of this table called
+  `deadlift_180x3` clean on the strength of its 3/3 reps and 55.6 cm of travel;
+  `condition.condemned` disagrees — 17 frames (2.4%) imply motion faster than
+  free fall, the lockout streak visible in its figure — and the gate is right.
+  `squat_ssb_130x4_3` leaves 11 over-speed frames after conditioning. Both are
+  hugely better than the 15.1 cm and 50.9 cm of nonsense they produced before,
+  and neither is good enough to cache.
+
+  So the scale fix is established and `deadlift_180x3`'s own entry is closed by
+  it — the cause was scale blindness, not a second problem — but its remaining
+  lockout instability is a separate, still-open defect.
+
+- **`squat_ssb_120x4_2_20260824` IS STILL BROKEN AFTER THE SCALE FIX.** Height
+  oscillates 5-50 cm with no squat structure, the path is a scribble of
+  teleports, and the per-rep panels are straight diagonals — the tracker is
+  jumping between two objects. It reports **coverage 95.4% and residual
+  1.39 px**, so once again every summary statistic says fine and only the
+  figure and the 5-vs-4 rep count disagree. This is the clip the owner says has
+  **a portion of the top of the frame blocked**, which is now the only
+  untested explanation left standing for it. Its CSV is written but **NOT
+  committed**, deliberately.
+
+- **`src/README.md`'s rim-layout table (~line 388) DOCUMENTS A DELETED
+  TRACKER**, and it actively misleads. Its `3 stickers` / `5+ stickers` rows,
+  `ellipse_candidates`, `_reacquire_conic` and the C26/C27 discussion around
+  them all describe `markers.py`, deleted on 2026-08-19 (H21). None of those
+  functions exists in `src/vtrack/`. Found 2026-08-25 the hard way: the entry
+  above was written asserting `vtrack` had a conic path because that table says
+  so. `CLAUDE.md` points at `src/README.md` as the file that "covers the video
+  referee in depth", so a reader has every reason to trust it.
 
 - **`bench_pause_105x2_20260824` has a person walking through frame** with a
-  water bottle at t=12 s, occluding the plate entirely, and tracks at 59.6%
-  coverage with 3 markers. The owner's position is that an occlusion this brief
-  should not break a clip. UNTOUCHED so far — some of its marker loss may be the
-  scale bug rather than the passer-by, and that cannot be separated until the
-  scale fix lands.
+  water bottle at t=12 s, occluding the plate entirely. The owner's position is
+  that an occlusion this brief should not break a clip. **Its `.mov` was removed
+  from `data_v2/video/` at ~14:30 on 2026-08-26**, so it could not be re-tracked
+  under the scale fix and its status is unknown.
 
+- **TWO CLIPS ARE PERMANENTLY LOST: `squat_pause_140x4_2_20260806` and
+  `squat_pause_140x4_3_20260806`.** Nine `.mov` files were deleted from
+  `data_v2/video/` by accident on 2026-08-26; the owner recovered seven. These
+  two were not recovered and `data_v2/video/*` is gitignored, so nothing in the
+  repo ever held a copy. **Their committed 360x640 tracks in `data_v2/tracked/`
+  are now the ONLY record of them** — they still referee reps and vertical from
+  cache, they can never be re-tracked, and deleting those two CSVs destroys the
+  captures outright. Both are squats under review for the fore-aft sign, which
+  is the open problem most likely to want a re-track.
+
+- **THE CORPUS NOW HOLDS THREE VIDEO RESOLUTIONS**, and the recovered clips are
+  not the resolution they were. The seven recovered files came back at
+  **576x1024** — not the 720x1280 the four 2026-08-24/25 clips were, and not the
+  360x640 that `squat_135x4_1`, `squat_145x4_2` and `squat_155x4_3` originally
+  were. So the corpus is 20 clips at 360x640, 7 at 576x1024 and 2 at 720x1280,
+  and everything was re-tracked at its own scale. H50's frame-unit detector
+  absorbed the third resolution with **no new constant** (scale 1.6, kernel 11).
+
+  **Cross-resolution agreement is the strongest evidence the fix is real**:
+  `squat_ssb_110x4_1` reads 80.4 cm travel / 48.2 cm fore-aft at 576x1024
+  against 80.7 / 48.7 at 720x1280 — the same clip, two resolutions, 0.3 and
+  0.5 cm apart. `squat_145x4_2`'s plate radius went 81.3 px at 360p to 130.2 px
+  at 576x1024, a ratio of 1.602 against a resolution ratio of 1.600.
+
+- **THE `l`/`r` FILENAME CONVENTION BREAKS `pipeline.find_video`, SILENTLY.**
+  First real use of H45's convention: the owner renamed the left-filmed squat to
+  `squat_145x4_2_20260817_l.mov`. `camera_side` reads it correctly, but pairing
+  does not — `find_video` matches with
+  `capture_stem.startswith(video_stem)`, and
+  `squat_145x4_2_20260817_111625` does not start with
+  `squat_145x4_2_20260817_l`. It returns **None**, so that capture referees
+  nothing and says nothing about it. `tests/test_real_data.py`'s B4 gate builds
+  the same path by hand and `continue`s on a miss, so it silently drops the
+  capture too. **The convention is only half-implemented**: it is read where the
+  video is already known and ignored where the video must be found. Fixing
+  `find_video` needs a branch per the module table; the gate does not.
 
 - **THE SEVEN 2026-08-24/25 CAPTURES ARE TRACKED AND FIVE OF THEM ARE JUNK.**
   Their CSVs are written into `data_v2/tracked/` but **deliberately NOT
@@ -119,17 +396,19 @@ the last entry in `KNOWN_ROM_FAILURES`.
 
   | capture | verdict |
   |---|---|
-  | `bench_90x4_20260824` | GOOD — 98.4% coverage, 32.7 cm travel, 4/4 reps |
-  | `deadlift_160x6_20260825` | GOOD — 100%, 41.4 cm, 6/6 reps |
-  | `bench_pause_105x2_20260824` | flagged — 218.7 cm travel, 59.6% coverage |
-  | `deadlift_180x3_20260825` | flagged — travel implausible, 4 reps vs 3 |
-  | `squat_ssb_110x4_1_20260824` | flagged — 3 reps vs 4 |
-  | `squat_ssb_130x4_3_20260824` | flagged — 36.1 cm travel |
-  | `squat_ssb_120x4_2_20260824` | **BAD AND SILENT** — see below |
+  | `bench_90x4_20260824` | GOOD — 98.4%, 32.7 cm, 4/4 reps (it is 360p) |
+  | `deadlift_160x6_20260825` | GOOD — 100%, 55.7 cm, 6/6 reps |
+  | `deadlift_180x3_20260825` | GOOD — 98.6%, 55.6 cm, 3/3 reps |
+  | `squat_ssb_110x4_1_20260824` | GOOD — 100%, 80.7 cm, 4/4 reps |
+  | `squat_ssb_130x4_3_20260824` | PARTIAL — vertical right, fore-aft teleports |
+  | `squat_ssb_120x4_2_20260824` | **BAD AND SILENT** — see above |
+  | `bench_pause_105x2_20260824` | unknown — video removed 2026-08-26 |
 
-  **No SSB squat tracks.** That is a loss beyond the three captures: an SSB is a
-  different grip, and grip is the live hypothesis for why squat's fore-aft sign
-  is unrecoverable, so these were the natural experiment for it.
+  **Rewritten 2026-08-26**: the five junk tracks were the raw-pixel detector,
+  not the captures. One SSB squat is clean and a second is usable vertically,
+  so the natural experiment on grip — the live hypothesis for squat's
+  unrecoverable fore-aft sign — is now partly available after all. The
+  remaining bad one is `120x4_2`, the clip with the blocked frame top.
 
 - **`vtrack.validate` does not gate FORE-AFT excursion, and one capture proves
   it should.** `squat_ssb_120x4_2` passes every check — 100% coverage, 1.58 px

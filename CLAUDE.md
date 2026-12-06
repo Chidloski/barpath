@@ -249,24 +249,27 @@ each step is shaped the way it is, and what was tried instead, is in
    the angle is now per-lift: `BAR_ANGLE_BY_LIFT` holds squat at -8 degrees,
    everything else keeps `BAR_ANGLE_DEG` = 23 and is bit-identical.
 
-   The SIGN comes from `FORE_AFT_SENSE` (B4), a per-lift constant, and it is
-   right 7 of 7 on bench and 8 of 10 on deadlift.
+   The SIGN comes from the WATCH SCREEN NORMAL (H52, 2026-08-26): the display
+   axis points INTO the screen. **The per-lift `FORE_AFT_SENSE` table is gone**
+   — it was this rule for two of its three entries. Re-running every capture
+   either side, the axis is bit-identical on 11 of 11 benches and 14 of 14
+   deadlifts and exactly inverted on 16 of 16 squats, so the rule DERIVES the
+   two constants that were assumed and inverts the one that was guessed.
+   Against the camera-side reference that squat goes **4 of 10 to 6 of 10**.
 
-   **IT IS 5 OF 10 ON SQUAT — chance — so a squat path may render MIRRORED, and
-   nothing in the pipeline can tell.** It is wrong on precisely the sets the
-   reconstruction otherwise tracks best (|correlation| 0.74-0.92), and no fixed
-   body direction repairs it: over a full-sphere sweep the best any constant
-   achieves is 6 of 10, against bench's perfectly consistent 0 of 7 raw. The
-   reason is measured — the azimuth of every watch axis from the lifter's own
-   anterior has circular consistency **0.22-0.33 on squat against 0.77-0.80 on
-   bench**, scattered around the whole circle. Within a set the wrist is stable
-   to 9-13 degrees; it is BETWEEN sets that its bearing moves.
+   **SQUAT'S SIGN IS IMPROVED AND STILL NOT SOLVED, and it is now known why.**
+   The screen normal is 0.91–0.92 aligned with the display axis on bench and
+   deadlift and only **0.39 on a back squat**, because the body vector tips
+   31–55° out of horizontal there (H44) and its horizontal projection is short
+   and unstable. A weak reference gives an unreliable sign, so a squat path may
+   still render MIRRORED. The CROWN is the same rule rather than an alternative:
+   it also scores 6 of 10 and **fails on exactly the same four captures**
+   (`squat_155x4_3`, `squat_pause_145x4_1`, `squat_ssb_110x4_1`,
+   `squat_ssb_130x4_3`). The two axes swap roles with grip — crown 0.82–0.93 on
+   a back squat where the screen normal manages 0.32–0.49, screen normal 0.95 on
+   an SSB where the crown manages 0.18–0.21 — and picking the better-aligned one
+   per capture still scores 6 of 10. See `project.SCREEN_NORMAL_SIGN`.
 
-   Five explanations are ELIMINATED and must not be re-opened: the crown
-   convention (tried, 6 of 10, rejected), camera side (owner-confirmed),
-   synchronisation (the half-rep lag that would fix the horizontal takes the
-   vertical from 2-4 cm to 51-86 cm), a mirrored clip (owner: never flipped),
-   and a stale tracker cache. See `project.anatomical_axis` and `TASKS.md`.
 9. `plot.py` — overlay reps, aligned by start point, horizontal stretched 4x.
 
 **Step 10, which is not a step:** `display.py`, the product view (H13). A layer
@@ -316,6 +319,18 @@ capture, and render a review figure. Then LOOK at the figure.** `src/tracked.py`
 the CORPUS `data_v2/`, not a tracker. The CSVs are committed, so a clip is
 tracked once for the life of the repo.
 
+**Every length in `detect.py` is in FRAME units, not pixels (H50, 2026-08-26).**
+`REF_H_PX` is 640 and each scale is multiplied by `h / 640`, so the same sticker
+gets the same treatment at any resolution. H48 had converted the geometry and
+left the detector behind, which is the whole of the 720p failure: a size-7
+top-hat found 1 of 8 stickers on the 720x1280 captures and the seed locked onto
+rack clutter 85 px off the hub. Bit-identical on every 360x640 capture, so no
+committed figure moves. **The corpus holds THREE resolutions** — 20 clips at
+360x640, 7 at 576x1024 and 2 at 720x1280 — so never hard-code a pixel length in
+this package, and never hard-code a clip's resolution in a test either
+(`tests/test_vtrack.py::_ref_clip` chooses one, after naming one broke the day
+the owner re-supplied that clip at a different size).
+
 **The figures are NOT committed, as of 2026-08-23 — `analysis/tracking/` is
 gitignored.** They regenerate from the cached CSVs in seconds and nothing reads
 them back, so committing them cost forty PNGs of churn on every tracker change
@@ -329,6 +344,15 @@ Every summary statistic said fine. `tracked.review` flags `implausible` when
 whole-clip travel falls below the lift's own `VERTICAL_ROM_M`, and the figure
 shows a path no human would mistake for a barbell.
 
+**The tracker fits a CONIC on at least five markers and refuses the frame below
+that (H54, 2026-08-27), and the symmetry-free 3-sticker model is RETIRED.** The
+old floor was three, and a circle through three points fits exactly — which is
+how `squat_ssb_120x4_2` inflated its radius 127 -> 155 px through a rep behind
+100% coverage. A second gate holds the plate's DIAMETER within 10% of the lock
+against ~5% real variation. The fallback existed for the 2026-08-03 benches and
+those are gone; every plate carries eight markers, and all 34 clips now track on
+the lattice with zero rep-count mismatches.
+
 **Two costs of reading the cache, both real.** The CSV carries per-frame arrays
 and scalars but **not** the tracker's own diagnostics, and **a cached read does
 not run `vtrack.validate`, so its per-capture warnings do not fire** — notably
@@ -339,8 +363,10 @@ that produced it. *`--force` did not actually re-track until 2026-08-17 (H14),
 so if you are re-reading an old result that depended on a re-track, check the
 date.*
 
-**`pipeline.find_video` returns `None` for six captures whose `.mov` is no
-longer on disk** (noticed 2026-08-20). All six still score, because the tracked
+**`pipeline.find_video` returns `None` for captures whose `.mov` is no longer
+on disk, AND for any clip using the `l`/`r` camera-side suffix** — it pairs by
+`capture_stem.startswith(video_stem)`, which the suffix breaks (2026-08-26).
+See `TASKS.md`. All six still score, because the tracked
 path is cached and committed — so anything iterating the corpus should pair
 through `data_v2/tracked/` rather than through the video. `analysis/78_set_paths.py`
 shows the pattern.

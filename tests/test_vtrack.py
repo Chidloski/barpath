@@ -12,6 +12,7 @@ unless the footage is present.
 """
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 import numpy as np
@@ -459,3 +460,260 @@ def test_the_speed_gate_catches_what_the_travel_gate_cannot():
     dt = np.diff(c["t"])
     vz = np.abs(np.diff(c["height"])) / dt
     assert np.nanmax(vz) < C.V_MAX_MS
+
+
+# --- the detector's scale contract (H50) ---------------------------------
+
+@functools.lru_cache(maxsize=1)
+def _ref_clip():
+    """A cached clip still at `REF_H_PX`, CHOSEN rather than named.
+
+    The first version of these gates hardcoded `squat_155x4_3` — and broke the
+    day the owner re-supplied that clip at 576x1024, which is a hardcoded
+    resolution assumption inside the very tests that exist to forbid them. The
+    corpus now holds three resolutions and will hold more, so the reference is
+    whatever is still 640 tall and has a cached track to read a radius from.
+    """
+    from src.vtrack import detect
+
+    for clip in CLIPS:
+        if not (TRACKED / (clip.stem + ".csv")).is_file():
+            continue
+        try:
+            _w, h, _fps = detect.probe(clip)
+        except Exception:
+            continue
+        if h == int(detect.REF_H_PX):
+            return clip
+    return None
+
+
+def _some_frames(clip, n=6, stride=20):
+    """A few real frames, without decoding the whole clip."""
+    from src.vtrack.detect import frames_rgb
+
+    out = []
+    for chunk in frames_rgb(clip):
+        out.extend(chunk[::stride])
+        if len(out) >= n:
+            break
+    return out[:n]
+
+
+def test_the_reference_height_detector_is_the_shipped_one():
+    """The scaling must be a NO-OP on every capture measured before it.
+
+    The corpus is 30 clips at 360x640 and 6 at 720x1280, so `REF_H_PX = 640`
+    makes `scale` exactly 1.0 for everything already tracked. If this fails,
+    every cached path and every corpus median silently moved.
+    """
+    from src.vtrack import detect
+
+    clip = _ref_clip()
+    if clip is None:
+        pytest.skip("no cached clip is still at REF_H_PX")
+    frames = _some_frames(clip)
+    assert frames and frames[0].shape[0] == int(detect.REF_H_PX)
+
+    for i, fr in enumerate(frames):
+        new = detect.detect_frame(fr)
+        old = detect.detect_frame(fr, size=7, merge_px=3.0)
+        assert new.shape == old.shape, f"frame {i}: {new.shape} vs {old.shape}"
+        if len(new):
+            assert np.array_equal(new, old), f"frame {i} is not bit-identical"
+
+
+def test_the_detector_finds_the_same_stickers_at_twice_the_size():
+    """The gate the 720p failure would have tripped.
+
+    Doubling a real frame doubles how many pixels a sticker spans and changes
+    nothing else, so a detector in FRAME units must recover the same
+    constellation and one in raw pixels must lose it. The shipped size-7
+    top-hat found 1 of 8 stickers on the 720x1280 SSB squats; the seed then fit
+    its lattice to rack clutter and locked a circle 85 px off the hub.
+
+    Scored by EVEN SPACING — `geom.symmetry8` on the inliers of a ring of the
+    committed `circumradius_px`, maximised over the centre. The owner's point,
+    and it does the work here: a gym frame supplies co-circular clutter freely
+    and 45-degree-lattice clutter essentially never, so this locates the plate
+    to 0.8-3.3 px at both scales where octant coverage alone wanders the width
+    of the frame. It also keeps the gate self-contained — no tracking, so it
+    costs seconds rather than the two minutes a `track_clip` call would.
+
+    Deliberately NOT scored on agreement between the two detection lists. At 1x
+    roughly 72 of the 80 strict detections are clutter, while the scaled
+    detector at 2x emits only 24-32 in total because the larger sector-contrast
+    radii cull ridges much harder. List overlap is therefore ~25% even when
+    every sticker survives — it measures the clutter, which is exactly the
+    thing that should not be preserved.
+
+    Nearest-neighbour upscaling, deliberately: it adds no information the
+    detector could be credited with.
+    """
+    from src.vtrack import detect
+
+    clip = _ref_clip()
+    if clip is None:
+        pytest.skip("no cached clip is still at REF_H_PX")
+    d = _raw(TRACKED / (clip.stem + ".csv"))
+    r_px = np.asarray(d["circumradius_px"], float)
+
+    want = [100, 200, 400, 600, 800, 1000, 1200, 1400]
+    want = [i for i in want if i < len(r_px) and np.isfinite(r_px[i])]
+    assert len(want) >= 4
+
+    frames, cur = {}, 0
+    for chunk in detect.frames_rgb(clip):
+        for fr in chunk:
+            if cur in want:
+                frames[cur] = fr.copy()
+            cur += 1
+        if cur > max(want):
+            break
+
+    def best_centre(pts, shape, r, scale):
+        """Centre maximising symmetry8 * inliers, at a KNOWN ring radius."""
+        step, tol = 2.0 * scale, 4.0 * scale
+        gy, gx = np.meshgrid(np.arange(0, shape[0], step),
+                             np.arange(0, shape[1], step), indexing="ij")
+        gy, gx = gy.ravel(), gx.ravel()
+        dy = pts[None, :, 0] - gy[:, None]
+        dx = pts[None, :, 1] - gx[:, None]
+        m = np.abs(np.hypot(dy, dx) - r) <= tol
+        n = m.sum(1)
+        z = np.where(m, np.exp(8j * np.arctan2(dy, dx)), 0).sum(1)
+        sym = np.abs(z) / np.maximum(n, 1)
+        merit = np.where(n >= 6, sym * n, 0.0)
+        i = int(np.argmax(merit))
+        return gy[i], gx[i], float(sym[i]), int(n[i])
+
+    rows = []
+    for i in want:
+        fr = frames[i]
+        big = np.repeat(np.repeat(fr, 2, axis=0), 2, axis=1)
+        assert big.shape[0] == 2 * fr.shape[0]
+
+        out = []
+        for scale, img in ((1.0, fr), (2.0, big)):
+            pts = detect.detect_frame(img)
+            pts = pts[pts[:, 5] == 0][:, :2]
+            out.append(best_centre(pts, img.shape, r_px[i] * scale, scale))
+        rows.append(out)
+
+    sym1 = np.array([r[0][2] for r in rows])
+    sym2 = np.array([r[1][2] for r in rows])
+    n2 = np.array([r[1][3] for r in rows])
+    # The 2x centre, expressed back in 1x pixels.
+    off = np.array([np.hypot(r[1][0] / 2.0 - r[0][0], r[1][1] / 2.0 - r[0][1])
+                    for r in rows])
+
+    assert np.median(sym1) >= 0.85, (
+        f"1x baseline is broken: even-spacing score {np.median(sym1):.2f}")
+    assert np.median(sym2) >= 0.85, (
+        f"even-spacing score falls to {np.median(sym2):.2f} at 2x against "
+        f"{np.median(sym1):.2f} at 1x; the detector is in raw pixels again")
+    assert np.median(n2) >= 6, (
+        f"only {np.median(n2):.1f} stickers on the ring at 2x")
+    assert np.median(off) <= 4.0, (
+        f"the 2x constellation sits {np.median(off):.1f} px from the 1x one")
+
+
+# --- the conic fit and the diameter gate (H54) ---------------------------
+
+def _ring(cy, cx, r, n=8, phase=0.0, drop=()):
+    """n evenly spaced points on a circle, minus any slots in `drop`."""
+    a = phase + np.arange(n) * 2 * np.pi / n
+    p = np.column_stack([cy + r * np.sin(a), cx + r * np.cos(a)])
+    return np.array([q for i, q in enumerate(p) if i not in drop])
+
+
+def test_fewer_than_five_markers_is_refused_not_fitted():
+    """The owner's rule: a conic needs five points, so below five, refuse.
+
+    The floor used to be three, and a circle through three points fits EXACTLY —
+    the radius is then set by centroid noise with nothing to contradict it. That
+    is how `squat_ssb_120x4_2` inflated 127 -> 155 px through a rep while every
+    per-frame diagnostic stayed healthy. A refused frame is a gap `condition.py`
+    can see; a fitted one is a lie nothing downstream can detect.
+    """
+    from src.vtrack import track as T
+
+    cy, cx, r = 300.0, 200.0, 120.0
+    for n_missing, expect in ((3, True), (4, False)):
+        pts = _ring(cy, cx, r, drop=tuple(range(n_missing)))
+        st = T._step(pts, cy, cx, r, 0.0, tol=6.0, r_lock=r)
+        assert (st is not None) is expect, (
+            f"{len(pts)} markers: got {'a fit' if st else 'a refusal'}")
+
+
+def test_a_drastic_diameter_change_is_refused():
+    """The owner's second rule: the plate's diameter cannot jump.
+
+    Real within-clip variation is ~5% (max/median 1.052 and 1.049 on two clips
+    the tracker handles well) — the plate approaching and receding through the
+    lift. The runaway reached 1.22 and sailed through the old 0.75-1.33x band,
+    which also fell back to the previous centre instead of refusing.
+    """
+    from src.vtrack import track as T
+
+    cy, cx, r_lock = 300.0, 200.0, 120.0
+    ok = T._step(_ring(cy, cx, r_lock * 1.04), cy, cx, r_lock, 0.0,
+                 tol=14.0, r_lock=r_lock)
+    assert ok is not None, "a 4% change is real perspective and must pass"
+
+    bad = T._step(_ring(cy, cx, r_lock * 1.22), cy, cx, r_lock, 0.0,
+                  tol=40.0, r_lock=r_lock)
+    assert bad is None, (
+        "a 22% diameter jump is the squat_ssb_120x4_2 runaway and must be refused")
+
+
+@pytest.mark.skipif(not CLIPS, reason="data_v2 footage not present")
+def test_no_clip_falls_back_to_the_symmetry_free_model():
+    """The 3-sticker fallback is retired, and nothing may quietly resurrect it.
+
+    It existed for the 2026-08-03 benches — a genuine three-sticker plate — and
+    those are gone from the corpus; every plate carries eight. While it was
+    live, a plate showing 7 of 8 screened at SIX, missed the `slots >= 7` gate
+    by one, and was handed to a model with no spacing prior: that is how both
+    `squat_ssb_120x4_2` and `bench_pause_105x2` got a ruined rep behind healthy
+    coverage.
+    """
+    from src.vtrack.path import track_clip
+
+    for clip in CLIPS[:3]:
+        res = track_clip(clip)
+        assert res["layout"] == "8-sticker", (
+            f"{clip.stem} fell back to {res['layout']}")
+
+
+def test_the_conic_fit_recovers_an_ellipse_it_is_given():
+    """`_fit_ellipse` shipped BROKEN and unused, and this is why it stayed so.
+
+    Its semi-axis formula computed `sqrt(num / (disc * ((a+c) +/- root)))`,
+    which is negative for a real ellipse, so the guard rejected every input —
+    including exact points on a perfect ellipse. Nothing called it, so nothing
+    noticed. The standard form puts the product under the root and the
+    discriminant outside it. A unit test, deliberately: exact ellipses of known
+    axes are the only input where the right answer is known in advance.
+    """
+    from src.vtrack.track import _fit_ellipse
+
+    for a, b, th_true in [(120., 120., 0.0), (130., 100., 0.0),
+                          (130., 100., np.pi / 6), (140., 90., -np.pi / 3)]:
+        t = np.linspace(0, 2 * np.pi, 8, endpoint=False)
+        ex, ey = a * np.cos(t), b * np.sin(t)
+        x = ex * np.cos(th_true) - ey * np.sin(th_true) + 200.0
+        y = ex * np.sin(th_true) + ey * np.cos(th_true) + 300.0
+        p = np.column_stack([y, x])
+
+        fit = _fit_ellipse(p)
+        assert fit is not None, f"no fit for a={a} b={b}"
+        cy, cx, sma, smi, th = fit
+        # 1e-3 px, not 1e-6: the SVD's own conditioning leaves ~5e-5 here, and
+        # a thousandth of a pixel is already far below anything that matters.
+        assert abs(cy - 300.0) < 1e-3 and abs(cx - 200.0) < 1e-3
+        assert abs(sma - a) < 1e-3 and abs(smi - b) < 1e-3, (
+            f"axes {sma:.3f}/{smi:.3f} against {a}/{b}")
+        if a != b:                       # a circle has no defined orientation
+            d = abs((np.degrees(th) - np.degrees(th_true)) % 180.0)
+            assert min(d, 180.0 - d) < 1e-3, f"angle {np.degrees(th):.2f}"

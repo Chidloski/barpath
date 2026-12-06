@@ -59,7 +59,12 @@ from .detect import strict_pts, all_pts
 # arrives at roughly 3 m/s, which at ~2 mm/px and 30 fps is about 50 px/frame,
 # so this leaves headroom over the fastest thing in the corpus while still
 # rejecting the 200 px jumps `squat_170x1` made when its fit was unconstrained.
-MAX_STEP_PX = 75.0
+# All four of the tolerances below are FRACTIONS OF THE PLATE RADIUS (H48,
+# 2026-08-25). They were absolute pixels, tuned when every capture in the corpus
+# was 360x640; `geom.REF_R_PX` records the median radius they were tuned at and
+# every ratio here is the old value over it. See `geom` for why, and for the
+# 720p failure that forced it.
+MAX_STEP_R = 75.0 / geom.REF_R_PX
 
 # Re-acquisition gates. The radius band is far tighter than the initial search
 # because the plate's apparent size is near-constant within a clip — measured
@@ -95,7 +100,7 @@ REACQ_VERIFY_OK = 4      # of which this many must hold >= 5 slots
 # `deadlift_160x4_2` 51.6 cm, `squat_170x1` 58.4 and `bench_92.5x6_2` 27.0 are
 # all unmoved at 8.0, against the 58.5 cm and spiked height trace that clip gave
 # with no guard at all.
-LATTICE_AGREE_PX = 8.0
+LATTICE_AGREE_R = 8.0 / geom.REF_R_PX
 
 # Fewest points the lattice fit will accept. THREE is not enough, and the
 # failure is quiet: with only three points and 8 px of slack, a lattice-
@@ -107,9 +112,41 @@ LATTICE_AGREE_PX = 8.0
 # frame simply being refused.
 LATTICE_MIN_PTS = 4
 
-REACQ_BASE_REACH = 25.0  # px allowed even at zero speed, for detector noise
-SPEED_SLACK = 12.0       # px/frame added to the last speed: free fall plus slop
-REACQ_MAX_REACH = 450.0  # px, hard ceiling however long the track was lost
+# FIT A CONIC, ON AT LEAST FIVE MARKERS, AND REFUSE THE FRAME BELOW THAT.
+#
+# The owner's instruction (2026-08-27), and both halves matter. A conic has five
+# degrees of freedom, so five points is the minimum that determines one at all —
+# and a plate seen off-axis projects to an ELLIPSE, not a circle, which is why
+# `_fit_ellipse` was written. It had sat in this module with NO CALLERS.
+#
+# The lower bound is the important half. The old floor was three, inherited from
+# the symmetry-free model, and a circle through three points fits EXACTLY: the
+# radius is then set by centroid noise with nothing to contradict it. That is
+# precisely how `squat_ssb_120x4_2` failed — its radius inflated 127 -> 155 px
+# through rep 3, walking the annulus off the sticker ring while every per-frame
+# diagnostic stayed healthy. Refusing the frame is the honest outcome; a refused
+# frame is a gap that `condition.py` can see and condemn, and a fitted one is a
+# lie that nothing downstream can detect.
+CONIC_MIN_PTS = 5
+
+# The plate's apparent DIAMETER may not change drastically between frames.
+#
+# Measured on the per-frame radius of two clips the tracker handles well —
+# `squat_ssb_110x4_1` and `squat_155x4_3` — genuine variation is max/median
+# 1.052 and 1.049, i.e. about 5%, which is the plate approaching and receding
+# through the lift. The runaway on `squat_ssb_120x4_2` reached 1.22 and passed
+# the old 0.75-1.33x band comfortably. 10% sits above the real variation and
+# well below the failure, and unlike the old band it REFUSES the frame rather
+# than silently keeping the previous centre.
+#
+# *Evidence base is two clips plus the sub-2% within-clip spread already
+# recorded for `REACQ_R_TOL`; the corpus re-track is what confirms it does not
+# refuse good frames.*
+DIAMETER_TOL = 0.10
+
+REACQ_BASE_REACH_R = 25.0 / geom.REF_R_PX   # allowed even at zero speed
+SPEED_SLACK_R = 12.0 / geom.REF_R_PX       # per frame, added to the last speed
+REACQ_MAX_REACH_R = 450.0 / geom.REF_R_PX  # hard ceiling however long it was lost
 
 
 def _fit_circle(p, r_hint=None, r_weight=0.0):
@@ -161,7 +198,7 @@ def _fit_centre_lattice(p, slot, phase, r):
     ex = p[:, 1] - r * np.cos(th)
     cy, cx = float(np.median(ey)), float(np.median(ex))
     spread = float(np.median(np.hypot(ey - cy, ex - cx)))
-    if spread > LATTICE_AGREE_PX:
+    if spread > LATTICE_AGREE_R * r:
         return None
     return cy, cx
 
@@ -185,12 +222,25 @@ def _fit_ellipse(p):
         return None
     x0 = (2 * c * d - b * e) / disc
     y0 = (2 * a * e - b * d) / disc
+    # THE SEMI-AXIS FORMULA WAS WRONG AND THIS FUNCTION COULD NEVER RETURN
+    # (fixed 2026-08-27). It computed sqrt(num / (disc * ((a+c) +/- root))),
+    # which is negative for a real ellipse, so the guard below rejected every
+    # input — including exact points on a perfect ellipse. That is why it sat
+    # here with no callers. The standard form has the product under the root and
+    # the discriminant outside it:
+    #
+    #     semi-axis = -sqrt(2*(aE^2 + cD^2 + fB^2 - BDE - 4acf)
+    #                       * ((a+c) +/- sqrt((a-c)^2 + B^2))) / (B^2 - 4ac)
+    #
+    # Checked against synthetic ellipses of known axes and rotation.
     num = 2 * (a * e ** 2 + c * d ** 2 + f * b ** 2 - b * d * e - 4 * a * c * f)
     root = np.sqrt(max(1e-12, (a - c) ** 2 + b ** 2))
-    den1, den2 = disc * ((a + c) + root), disc * ((a + c) - root)
-    if num / den1 <= 0 or num / den2 <= 0:
+    t1, t2 = num * ((a + c) + root), num * ((a + c) - root)
+    if t1 <= 0 or t2 <= 0:
         return None
-    ax1, ax2 = np.sqrt(num / den1), np.sqrt(num / den2)
+    ax1, ax2 = -np.sqrt(t1) / disc, -np.sqrt(t2) / disc
+    if ax1 <= 0 or ax2 <= 0:
+        return None
     th = 0.5 * np.arctan2(-b, c - a)
     semi_major, semi_minor = max(ax1, ax2), min(ax1, ax2)
     if ax2 > ax1:
@@ -254,13 +304,27 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
     # tilt. It is the worse one when they do not, and the switch is the arc they
     # span rather than how many there are: five stickers evenly spread pin the
     # centre, five bunched into 180 degrees do not.
-    spread = geom.angular_spread(p, cy, cx) if len(p) >= 3 else 360.0
-    well_conditioned = len(p) >= 5 and spread <= 100.0
-    fit = _fit_circle(p) if well_conditioned else None
-    if fit is not None:
-        ncy, ncx, nr = fit
-        if r_lock is not None and (nr < 0.75 * r_lock or nr > 1.33 * r_lock):
-            ncy, ncx, nr = cy, cx, r
+    # FEWER THAN FIVE RECOGNISED MARKERS IS A REFUSAL, not a fit. See
+    # `CONIC_MIN_PTS`.
+    if len(p) < CONIC_MIN_PTS:
+        return None
+
+    # Which fit? A free conic is the better estimator when the stickers ring the
+    # centre, because it assumes nothing about the spacing and so absorbs both
+    # tilt and perspective. It is the worse one when they do not, and the switch
+    # is the ARC THEY SPAN rather than how many there are: five stickers evenly
+    # spread pin the centre, five bunched into 180 degrees do not — a free fit
+    # through a short arc slides along the arc's perpendicular, which is how
+    # `squat_170x1` wandered tens of pixels on the axis carrying the 1 cm spec.
+    spread = geom.angular_spread(p, cy, cx)
+    well_conditioned = spread <= 100.0
+    ell = _fit_ellipse(p) if well_conditioned else None
+    if ell is not None:
+        ncy, ncx, semi_major, semi_minor, _theta = ell
+        # The conic's mean semi-axis is what the circular machinery downstream
+        # calls a radius; an ellipse from a tilted plate has semi_major along
+        # the plate's own plane and semi_minor foreshortened.
+        nr = 0.5 * (semi_major + semi_minor)
     elif robust and r_lock is not None:
         lat = _fit_centre_lattice(p, slots, nphase, r_lock)
         if lat is None:
@@ -271,14 +335,33 @@ def _step(pts, cy, cx, r, phase, tol, r_lock, slot_tol=13.0, lattice=True,
         if fit is None:
             return None
         ncy, ncx, nr = fit
-        if r_lock is not None and (nr < 0.75 * r_lock or nr > 1.33 * r_lock):
-            ncy, ncx, nr = cy, cx, r
+
+    # THE DIAMETER MAY NOT CHANGE DRASTICALLY. The old band was 0.75-1.33x and
+    # it fell back to the previous centre rather than refusing, so a 22% inflation
+    # rode through it unremarked. See `DIAMETER_TOL`.
+    if r_lock is not None and abs(nr - r_lock) > DIAMETER_TOL * r_lock:
+        return None
 
     # A barbell cannot teleport. Before this gate `squat_170x1` twice moved its
     # centre 200 px in one frame while reporting a healthy residual.
-    if np.hypot(ncy - cy, ncx - cx) > MAX_STEP_PX:
+    if np.hypot(ncy - cy, ncx - cx) > MAX_STEP_R * nr:
         return None
 
+    # THE RESIDUAL IS MEASURED AGAINST `nr`, THE CONIC'S MEAN SEMI-AXIS, and
+    # therefore counts the ellipse's own eccentricity as error.
+    #
+    # Measuring against the conic itself — the polar radius at each point's
+    # bearing — is the right quantity and was attempted in H54. It landed in
+    # the unreachable branch above by a bad search-and-replace, so it was never
+    # in force, and H54's commit message claiming otherwise is WITHDRAWN.
+    #
+    # It is not simply switched on now, because `rms` is not a report: it feeds
+    # `seed.score_track`, where the candidate score is
+    # `cov * slots * exp(-jitter/8) * exp(-rms/6) * plaus`. Shrinking the
+    # residual for eccentric fits reweights every candidate, so it can change
+    # WHICH constellation is chosen, on every clip. That needs its own
+    # corpus-wide before/after, not a one-line change smuggled in behind a
+    # diagnostic.
     d = np.hypot(p[:, 0] - ncy, p[:, 1] - ncx)
     return dict(cy=ncy, cx=ncx, r=nr, phase=nphase, n=len(p),
                 slots=np.sort(slots), spread=float(spread),
@@ -299,21 +382,24 @@ def _reacquire(pts, shape, r_lock, radii, rings, last_cy, last_cx, gap,
     not by a constant, and that distinction is the whole gate.** A constant wide
     enough for a dropped deadlift — lost at 20 px/frame and still accelerating —
     is wide enough to cross a bench press's entire frame, and a first attempt
-    using `MAX_STEP_PX * gap` did exactly that: `bench_92.5x6_2` re-acquired a
+    using `MAX_STEP_R * gap` did exactly that: `bench_92.5x6_2` re-acquired a
     plate racked in the background and reported 50.6 cm of travel on a bench
     press, against 27.0 before the fix. The bar's own speed separates the two
     cases without a threshold on the lift, because a bench bar that has just
     been lost was moving slowly and a dropped deadlift was not.
 
-    `SPEED_SLACK` is what a frame of free fall adds (about 0.33 m/s, ~7 px at
-    this scale) plus room for the estimate itself being stale.
+    `SPEED_SLACK_R` is what a frame of free fall adds (about 0.33 m/s, ~7 px
+    at 360x640) plus room for the estimate itself being stale, as a fraction of
+    the plate radius (H48).
     """
     hyp = geom.frame_hypotheses(pts, shape, radii, rings, top=4,
                                 min_inliers=4, lattice=True,
                                 min_slots=REACQ_MIN_SLOTS)
     if not hyp:
         return None
-    reach = min(REACQ_MAX_REACH, gap * (speed + SPEED_SLACK) + REACQ_BASE_REACH)
+    reach = min(REACQ_MAX_REACH_R * r_lock,
+                gap * (speed + SPEED_SLACK_R * r_lock)
+                + REACQ_BASE_REACH_R * r_lock)
     for h in hyp:
         if abs(h["r"] - r_lock) / r_lock > REACQ_R_TOL:
             continue

@@ -301,13 +301,36 @@ def test_an_l_or_r_in_the_filename_names_the_camera_side():
     # It beats the exception table for the same capture.
     assert tracked.camera_side("squat_145x4_2_r_20260817.mov") == "right"
     assert tracked.camera_side("squat_145x4_2_20260817.mov") == "left"
-    # And no existing capture accidentally matches a token.
+    # A capture that CARRIES a token resolves to the side it names, and one that
+    # does not is untouched.
+    #
+    # This used to assert that NO existing capture contained a token at all,
+    # which was the right check while the convention was brand new and had to be
+    # shown to change nothing. The owner has since renamed a capture on purpose
+    # — `squat_145x4_2_20260817_l` — so the old assertion is now false BY
+    # DESIGN, and keeping it would have blocked the convention being used for
+    # the one thing it was introduced to do.
     raw = ROOT / "data_v2" / "raw"
+    tokened = 0
     for csv in sorted(raw.glob("*.csv")) if raw.is_dir() else []:
         tokens = set(csv.stem.split("_")) & set(tracked.CAMERA_SIDE_TOKENS)
-        assert not tokens, (
-            f"{csv.stem} already contains {tokens}, so H45's token would "
-            f"change how an existing capture is scored")
+        if not tokens:
+            continue
+        tokened += 1
+        assert len(tokens) == 1, f"{csv.stem} names two sides at once: {tokens}"
+        want = tracked.CAMERA_SIDE_TOKENS[tokens.pop()]
+        assert tracked.camera_side(csv.stem) == want, (
+            f"{csv.stem} carries a camera-side token that does not resolve")
+    # Pairing has to survive the token too, or the capture silently referees
+    # nothing — which is exactly what happened before `find_video` was fixed.
+    if tokened:
+        from src import pipeline
+        hits = [c for c in raw.glob("*.csv")
+                if set(c.stem.split("_")) & set(tracked.CAMERA_SIDE_TOKENS)]
+        for c in hits:
+            assert pipeline.find_video(c) is not None, (
+                f"{c.stem} carries a camera-side token and no longer pairs to "
+                f"its clip")
 
 
 def test_the_video_finds_the_rep_count_the_FILENAME_says():

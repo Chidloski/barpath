@@ -8,6 +8,9 @@ Why colour: the stickers are white (low saturation, high value) and the rims
 they sit on are saturated blue/yellow. `markers.py` decodes greyscale and
 throws that separation away. We keep both a top-hat response on value and the
 local saturation so downstream stages can use either.
+
+Every length in this module is expressed in FRAME units, not raw pixels. See
+`REF_H_PX`; the detector reads its own scale off the frame it is handed.
 """
 from __future__ import annotations
 
@@ -16,6 +19,48 @@ from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+
+# Every length below is calibrated on a frame this tall, and scaled by
+# `h / REF_H_PX` for anything else. 640 is the corpus's portrait 360p height,
+# and it is the same reference `geom.radius_bounds` already scales against.
+#
+# WHY THIS EXISTS. H48 converted the GEOMETRY to plate units and left the
+# DETECTOR in raw pixels, which is the whole of the 720p failure. A sticker
+# spans about twice as many pixels at 720x1280, and a size-7 white top-hat
+# does not respond to a blob that large: measured on `squat_ssb_110x4_1`
+# frame 784, counting detections on the TRUE sticker ring about the TRUE
+# centre (taken from the 360p track, doubled),
+#
+#     kernel   detections on the ring   octants covered
+#        7               1                    1
+#        9               2                    2
+#       11               8                    7
+#       13              10                    8
+#       15              10                    8
+#
+# One sticker out of eight. The seed then fits its 8-fold lattice to the only
+# thing it CAN see - rack holes and the plates stacked behind - and locks a
+# 260 px circle 85 px off the hub. Nothing downstream can recover from that,
+# which is why several hypotheses about ring selection, tolerances and merit
+# all came to nothing: the stickers were never in the candidate set to be
+# chosen from.
+#
+# The corpus is exactly 30 clips at 360x640 and 6 at 720x1280, so this scaling
+# is bit-identical on every capture measured before 2026-08-26 (s = 1.0) and
+# doubles every length on the new ones. `tests/test_vtrack.py` gates that.
+REF_H_PX = 640.0
+
+# Calibrated at REF_H_PX. Names match the parameters they default.
+SIZE_REF = 7          # white top-hat structuring element
+MERGE_REF = 3.0       # one sticker, one detection
+R_IN_REF = 2.0        # `_sector_contrast` core radius
+R_OUT_REF = 5.5       # `_sector_contrast` surround radius
+SUBPIXEL_REF = 2      # `_subpixel` centroid half-window
+
+
+def frame_scale(shape):
+    """Frame lengths per reference length, from an (H, W, ...) shape."""
+    return float(shape[0]) / REF_H_PX
 
 
 def probe(path):
@@ -69,7 +114,7 @@ def _subpixel(resp, ys, xs, r=2):
     return out
 
 
-def _sector_contrast(v, ys, xs, r_in=2.0, r_out=5.5, n_sect=8):
+def _sector_contrast(v, ys, xs, r_in=R_IN_REF, r_out=R_OUT_REF, n_sect=8):
     """Blob-ness: how much brighter the core is than its DARKEST-lit surround.
 
     A sticker is an isolated bright disc, so every direction around it is dark
@@ -109,7 +154,7 @@ def _sector_contrast(v, ys, xs, r_in=2.0, r_out=5.5, n_sect=8):
     return out, smear
 
 
-def detect_frame(rgb, size=7, max_dets=80, min_resp=0.04, merge_px=3.0,
+def detect_frame(rgb, size=None, max_dets=80, min_resp=0.04, merge_px=None,
                  max_relaxed=60):
     """Bright compact blobs in one RGB frame.
 
@@ -120,7 +165,21 @@ def detect_frame(rgb, size=7, max_dets=80, min_resp=0.04, merge_px=3.0,
     scores high and a blue rim highlight scores low. It is reported, never
     thresholded here — thresholding it would lose the stickers on the black
     plates, where the rim is unsaturated too.
+
+    `size` and `merge_px` default to the `*_REF` constants scaled by the
+    frame's own height, so the same sticker gets the same treatment at any
+    resolution. Pass either explicitly to override — the sweep that found the
+    720p failure does exactly that.
     """
+    scale = frame_scale(rgb.shape)
+    if size is None:
+        # Forced ODD. `grey_opening` with an even footprint has no centre
+        # sample, so its origin sits half a pixel off and every response is
+        # biased in the same direction — a systematic shift, not noise.
+        size = int(round(SIZE_REF * scale)) | 1
+    if merge_px is None:
+        merge_px = MERGE_REF * scale
+
     f = rgb.astype(np.float32) / 255.0
     v = f.max(2)
     mn = f.min(2)
@@ -162,8 +221,10 @@ def detect_frame(rgb, size=7, max_dets=80, min_resp=0.04, merge_px=3.0,
     keep = np.argpartition(-r, pre - 1)[:pre]
     ys, xs, r = ys[keep], xs[keep], r[keep]
 
-    blob, smear = _sector_contrast(v, ys, xs)
-    yx = _subpixel(resp, ys, xs)
+    blob, smear = _sector_contrast(v, ys, xs, r_in=R_IN_REF * scale,
+                                   r_out=R_OUT_REF * scale)
+    yx = _subpixel(resp, ys, xs,
+                   r=max(1, int(round(SUBPIXEL_REF * scale))))
 
     # One sticker, one detection. `maximum_filter` returns every cell of a flat
     # plateau, so a 5 px marker routinely yields two or three peaks a fraction

@@ -2833,7 +2833,7 @@ error source since C31 without anyone sizing it — but a correction fitted to a
 residual that shrinks every time the model improves would be putting the
 model's own error into the bar path.
 
-**What would change it**, cheapest first: the footage is 360x640, so 1080p cuts
+**What would change it**, cheapest first: most of the footage is 360x640, so 1080p cuts
 every figure by ~3x and puts the bound at 0.4-0.6 cm; marking the FAR plate,
 currently bare, turns a 0.185-0.375 m tilt baseline into 1.73 m and makes the
 lever ratio less than one; a checkerboard calibration replaces the fitted
@@ -3405,3 +3405,31 @@ DIRECTION is an open problem, recorded in `TASKS.md` rather than tuned away.
 (`52_deadlift_excursion_origin.png`) is on disk and has no entry in this
 file** — it predates G1 and is not G1's to caption, but it is doc debt and
 somebody should.*
+
+
+## 95 — each body axis scored against the video (H53)
+
+`analysis/95_fore_aft_sign.png`. **This figure replaced a CIRCULAR one and the
+owner caught it.** The first version plotted |dot| of each body axis against the
+shipped display axis — but `anatomical_axis` builds that axis FROM the screen
+normal, so it scored self-consistency rather than fore-aft alignment, and it
+reported the screen normal at 0.95 on an SSB where the screen plane is roughly
+the fore-aft plane and the normal cannot indicate fore-aft at all.
+
+Rebuilt non-circularly: construct the display axis FROM each candidate, then
+score its projection against the video. Left, median |correlation| — the screen
+normal wins on bench (0.916 vs 0.789) and the crown edges it on a back squat
+(0.755 vs 0.743) while being useless on a deadlift (0.063), which is what the
+wrist geometry predicts. Right, which way round, against the camera side: the
+crown takes a back squat 6/8 against the screen normal's 5/8, and BOTH are 0/3
+on SSB, so the crown reverses with grip. n=3 on SSB, so nothing is shipped from
+that column.
+
+## 96 — the two sets that still fail (H52)
+
+`analysis/96_bad_sets.png`. Height, marker count, residual and frame-to-frame
+speed against time for `squat_ssb_120x4_2` and `bench_pause_105x2`, with
+rejected frames marked. Both fail by marker starvation and both look healthy in
+summary. Read it beside the TASKS.md entry: the squat loses rep 3 to a
+sustained 3-marker window, and the bench does not fail on the water bottle at
+all — it fails after the set is over, tracking a re-racked bar.
