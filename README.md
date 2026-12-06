@@ -1,5 +1,8 @@
 # barpath
 
+> **Superseded by [barpath-v2](https://github.com/Chidloski/barpath-v2).** v2 is a rebuild of this project that
+> keeps only what its final pipeline used and reproduces its outputs. This repo is kept as it was.
+
 Barbell path reconstruction from a wrist-worn wearable — initially developed for
 an Apple Watch.
 
